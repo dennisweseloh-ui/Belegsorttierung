@@ -1,0 +1,2030 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>STREIT Software – KI-Belegsortierung</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap');
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --navy:#0f2040;--navy2:#1a3260;--accent:#2563eb;--accent-lt:#dbeafe;
+  --green:#16a34a;--green-lt:#dcfce7;--amber:#d97706;--amber-lt:#fef3c7;
+  --red:#dc2626;--red-lt:#fee2e2;--bg:#f0f4f8;--surface:#fff;
+  --border:#dde3ed;--text:#1a2a4a;--muted:#6b7a99;
+  --radius:8px;--shadow:0 1px 4px rgba(15,32,64,.10);
+}
+body{font-family:'IBM Plex Sans',system-ui,sans-serif;background:var(--bg);color:var(--text);font-size:13.5px;display:flex;flex-direction:column;height:100vh;overflow:hidden}
+
+/* HEADER */
+.hdr{height:54px;background:var(--navy);display:flex;align-items:center;padding:0 22px;gap:14px;flex-shrink:0;box-shadow:0 2px 10px rgba(0,0,0,.3);z-index:100}
+.logo{font-size:17px;font-weight:700;color:#fff;letter-spacing:-.3px}
+.logo span{font-weight:300;font-size:13px;color:rgba(255,255,255,.55);margin-left:10px}
+.status-pill{margin-left:auto;display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.1);border-radius:99px;padding:4px 12px;font-size:11px;color:rgba(255,255,255,.65)}
+.dot{width:7px;height:7px;border-radius:50%;background:#475569;flex-shrink:0}
+.dot.ok{background:#4ade80;box-shadow:0 0 6px #4ade8088}.dot.err{background:#f87171}
+
+/* LAYOUT */
+.wrap{display:flex;flex:1;overflow:hidden}
+
+/* SIDEBAR */
+.sb{width:220px;background:var(--navy);display:flex;flex-direction:column;flex-shrink:0;padding:10px 0;border-right:1px solid rgba(255,255,255,.06)}
+.nav{padding:11px 18px;color:rgba(255,255,255,.5);cursor:pointer;font-size:13px;font-weight:500;display:flex;align-items:center;gap:9px;border-left:3px solid transparent;transition:all .15s;user-select:none}
+.nav:hover{color:rgba(255,255,255,.85);background:rgba(255,255,255,.06)}
+.nav.on{color:#fff;border-left-color:#60a5fa;background:rgba(255,255,255,.1)}
+
+/* MAIN */
+.main{flex:1;overflow-y:auto;padding:26px;display:flex;flex-direction:column;gap:18px}
+.tab{display:none;flex-direction:column;gap:18px}.tab.on{display:flex}
+
+/* TYPOGRAPHY */
+.pg-title{font-size:19px;font-weight:700;color:var(--navy)}
+.pg-sub{font-size:12.5px;color:var(--muted);margin-top:2px}
+
+/* CARD */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}
+.card-hd{padding:12px 18px;border-bottom:1px solid var(--border);background:#f8fafd;display:flex;align-items:center;gap:8px}
+.card-hd.jb{justify-content:space-between}
+.card-title{font-weight:600;font-size:13.5px;color:var(--navy)}
+.card-body{padding:18px}
+
+/* GRID / FLEX */
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}
+.row{display:flex;align-items:center}.col{display:flex;flex-direction:column}
+.gap1{gap:4px}.gap2{gap:8px}.gap3{gap:12px}.gap4{gap:16px}
+.jb{justify-content:space-between}.fw{flex-wrap:wrap}
+.mt2{margin-top:8px}.mt3{margin-top:12px}.mt4{margin-top:16px}
+
+/* BUTTONS */
+.btn{display:inline-flex;align-items:center;gap:6px;padding:8px 15px;border-radius:6px;border:none;cursor:pointer;font-size:13px;font-weight:500;font-family:inherit;transition:all .14s;white-space:nowrap;line-height:1}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn-primary{background:var(--accent);color:#fff}.btn-primary:hover:not(:disabled){background:#1d4ed8}
+.btn-navy{background:var(--navy);color:#fff}.btn-navy:hover:not(:disabled){background:var(--navy2)}
+.btn-green{background:var(--green);color:#fff}.btn-green:hover:not(:disabled){background:#15803d}
+.btn-ghost{background:transparent;color:var(--text);border:1px solid var(--border)}.btn-ghost:hover:not(:disabled){background:var(--bg)}
+.btn-amber{background:var(--amber);color:#fff}.btn-amber:hover:not(:disabled){background:#b45309}
+.btn-sm{padding:5px 10px;font-size:12px}.btn-lg{padding:10px 20px;font-size:14px}
+
+/* FORM */
+.f-group{display:flex;flex-direction:column;gap:5px}
+.f-label{font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+.f-ctrl{width:100%;padding:8px 11px;border:1px solid var(--border);border-radius:6px;font-size:13px;font-family:inherit;color:var(--text);background:#fff;outline:none;transition:border .14s}
+.f-ctrl:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-lt)}
+select.f-ctrl{cursor:pointer}
+
+/* BADGE */
+.badge{display:inline-flex;align-items:center;padding:2px 8px;border-radius:99px;font-size:11px;font-weight:600;white-space:nowrap}
+.b-blue{background:var(--accent-lt);color:var(--accent)}.b-green{background:var(--green-lt);color:var(--green)}
+.b-amber{background:var(--amber-lt);color:var(--amber)}.b-red{background:var(--red-lt);color:var(--red)}
+.b-gray{background:#eef1f6;color:var(--muted)}
+
+/* ALERT */
+.alert{padding:10px 13px;border-radius:6px;font-size:13px;display:flex;gap:8px;align-items:flex-start}
+.a-info{background:var(--accent-lt);color:#1e40af;border:1px solid #bfdbfe}
+.a-ok{background:var(--green-lt);color:#166534;border:1px solid #bbf7d0}
+.a-warn{background:var(--amber-lt);color:#92400e;border:1px solid #fde68a}
+.a-err{background:var(--red-lt);color:#991b1b;border:1px solid #fecaca}
+
+/* TABLE */
+.tbl{width:100%;border-collapse:collapse;font-size:13px}
+.tbl th{background:var(--navy);color:#fff;padding:9px 13px;text-align:left;font-weight:600;font-size:12px}
+.tbl td{padding:9px 13px;border-bottom:1px solid var(--border);vertical-align:middle}
+.tbl tr:last-child td{border-bottom:none}
+.tbl tr:hover td{background:#f8fafd}
+.tbl tr.warn td{background:#fffbeb}
+
+/* DROPZONE */
+.dz{border:2px dashed var(--border);border-radius:var(--radius);padding:26px;text-align:center;color:var(--muted);background:#fafbfe;transition:all .18s}
+.dz:hover,.dz.over{border-color:var(--accent);background:var(--accent-lt);color:var(--accent)}
+.dz-icon{font-size:28px;margin-bottom:8px}.dz-text{font-size:13px;font-weight:500}
+.dz-sub{font-size:11px;margin-top:4px;opacity:.7}
+
+/* COUNTER TILES */
+.ct-row{display:flex;gap:10px}
+.ct{display:flex;flex-direction:column;align-items:center;justify-content:center;background:#fff;border:1px solid var(--border);border-radius:var(--radius);padding:10px 18px;min-width:90px;flex:1;box-shadow:var(--shadow)}
+.ct.pdf{border-top:3px solid var(--red)}.ct.img{border-top:3px solid var(--accent)}.ct.skip{border-top:3px solid var(--muted)}
+.ct-n{font-size:26px;font-weight:700;color:var(--navy);line-height:1}
+.ct-l{font-size:11px;color:var(--muted);margin-top:3px;font-weight:500;text-transform:uppercase;letter-spacing:.4px}
+
+/* INLINE EDIT */
+.isel{padding:4px 7px;border:1px solid var(--border);border-radius:5px;font-size:12px;font-family:inherit;background:#fff;cursor:pointer;color:var(--text)}
+.iedit{padding:4px 7px;border:1px solid var(--border);border-radius:5px;font-size:12px;font-family:inherit;background:#fff;color:var(--text);outline:none}
+.iedit:focus{border-color:var(--accent)}
+
+/* ORDNER MANAGER */
+.ordner-card{background:#fff;border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow)}
+.ordner-head{background:var(--navy);color:#fff;padding:10px 14px;font-weight:600;font-size:12.5px;display:flex;align-items:center;gap:8px;justify-content:space-between}
+.ordner-body{padding:0}
+.ordner-item{display:flex;align-items:center;gap:8px;padding:9px 14px;border-bottom:1px solid var(--border);font-size:13px}
+.ordner-item:last-child{border-bottom:none}
+.ordner-item:hover{background:#f8fafd}
+.ordner-name{flex:1;font-weight:500}
+.ordner-count{font-size:11px;color:var(--muted);background:#f0f4f8;padding:2px 8px;border-radius:99px}
+.ordner-actions{display:flex;gap:4px;opacity:0;transition:opacity .15s}
+.ordner-item:hover .ordner-actions{opacity:1}
+.icon-btn{background:none;border:none;cursor:pointer;padding:3px 5px;border-radius:4px;font-size:14px;color:var(--muted);transition:all .14s}
+.icon-btn:hover{background:var(--accent-lt);color:var(--accent)}
+.icon-btn.del:hover{background:var(--red-lt);color:var(--red)}
+
+/* PROGRESS */
+.prog-wrap{background:var(--border);border-radius:99px;height:5px;overflow:hidden}
+.prog-bar{height:100%;background:var(--accent);border-radius:99px;transition:width .3s}
+
+/* SPINNER */
+.spin{width:15px;height:15px;border:2px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:rot .65s linear infinite;display:inline-block;flex-shrink:0}
+@keyframes rot{to{transform:rotate(360deg)}}
+
+/* MODAL */
+.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:500;align-items:center;justify-content:center}
+.overlay.open{display:flex}
+.modal{background:#fff;border-radius:10px;padding:22px;width:420px;max-width:92vw;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+.modal-title{font-size:15px;font-weight:700;color:var(--navy);margin-bottom:16px}
+
+/* FTAG */
+.ftag{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border:1px solid var(--border);border-radius:99px;font-size:12px;background:#fff;margin:3px}
+.ftag-del{cursor:pointer;color:var(--muted);font-size:15px;line-height:1;padding:0 2px;border-radius:3px}
+.ftag-del:hover{color:var(--red);background:var(--red-lt)}
+
+/* STATUSBAR */
+.sbar{height:32px;background:var(--navy);color:rgba(255,255,255,.5);font-size:11px;padding:0 18px;display:flex;align-items:center;gap:16px;flex-shrink:0}
+
+/* TREE */
+.tree{font-family:'IBM Plex Mono',monospace;font-size:12px;line-height:1.85}
+.tree-dir{color:var(--navy);font-weight:600}
+.tree-file{color:var(--muted)}
+.tree-kids{margin-left:16px;border-left:1px dashed #c8d3e8;padding-left:10px}
+
+/* GRUPPENKARTE */
+.gruppe-wrap{display:flex;flex-direction:column;gap:12px}
+.gruppe-card{background:#fff;border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow)}
+.gruppe-head{background:linear-gradient(90deg,var(--navy),var(--navy2));color:#fff;padding:10px 16px;display:flex;align-items:center;gap:10px;justify-content:space-between}
+.gruppe-title{font-weight:600;font-size:13px}
+.gruppe-body{padding:0}
+.gruppe-section{border-bottom:1px solid var(--border)}
+.gruppe-section:last-child{border-bottom:none}
+.gruppe-section-head{padding:8px 14px;background:#f8fafd;display:flex;align-items:center;gap:8px;cursor:pointer;user-select:none}
+.gruppe-section-head:hover{background:#f0f4f8}
+.gs-title{font-weight:600;font-size:12.5px;color:var(--navy);flex:1}
+.gs-count{font-size:11px;color:var(--muted)}
+.gruppe-files{padding:0 14px 10px;display:flex;flex-direction:column;gap:4px}
+.gf-item{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:5px;font-size:12.5px;background:#fafbfe;border:1px solid var(--border)}
+.gf-item:hover{background:var(--accent-lt);border-color:#bfdbfe}
+
+/* NOTICE */
+.notice{background:linear-gradient(135deg,#f0f7ff,#e8f0fe);border:1px solid #c7d9f8;border-radius:var(--radius);padding:13px 16px;font-size:12.5px;color:#1e3a6e}
+
+/* VORSCHAU PANEL */
+.vorschau-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:600;align-items:center;justify-content:center}
+.vorschau-overlay.open{display:flex}
+.vorschau-modal{background:#fff;border-radius:12px;width:min(900px,95vw);height:90vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 24px 80px rgba(0,0,0,.3)}
+.vorschau-hd{background:var(--navy);color:#fff;padding:12px 18px;display:flex;align-items:center;gap:10px;flex-shrink:0}
+.vorschau-title{flex:1;font-size:13.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vorschau-body{flex:1;overflow:auto;display:flex;align-items:center;justify-content:center;background:#f0f0f0;padding:12px}
+.vorschau-ft{padding:12px 18px;border-top:1px solid var(--border);background:#f8fafd;display:flex;align-items:center;gap:10px;flex-shrink:0;flex-wrap:wrap}
+
+/* LERN-BANNER */
+.lern-banner{background:linear-gradient(135deg,#fef9c3,#fef08a);border:2px solid #fbbf24;border-radius:var(--radius);padding:16px 18px}
+.lern-banner-hd{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.lern-banner-icon{font-size:22px}
+.lern-banner-title{font-weight:700;font-size:13.5px;color:#78350f}
+.lern-banner-sub{font-size:12px;color:#92400e;margin-top:2px}
+.lern-vorschlaege{display:flex;flex-direction:column;gap:6px}
+.lern-vs{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid #fcd34d;border-radius:6px;padding:8px 12px;font-size:12.5px;cursor:pointer}
+.lern-vs:hover{background:#fffbeb;border-color:#f59e0b}
+.lern-datei{flex:1;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lern-check{width:15px;height:15px;accent-color:var(--amber);cursor:pointer;flex-shrink:0}
+.lern-aehn{font-size:11px;color:var(--muted);flex-shrink:0}
+
+/* DATEI VORSCHAU BUTTON */
+.prev-btn{opacity:0;transition:opacity .15s;background:none;border:1px solid var(--border);border-radius:4px;padding:2px 6px;cursor:pointer;font-size:12px;color:var(--muted)}
+.gf-item:hover .prev-btn{opacity:1}
+.prev-btn:hover{background:var(--accent-lt);color:var(--accent);border-color:var(--accent)}
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script>
+  // PDF.js Worker sofort konfigurieren
+  if (window.pdfjsLib) {
+    window.pdfjsLib.GlobalWorkerOptions.workerSrc =
+      'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  }
+</script>
+</head>
+<body>
+
+<!-- HEADER -->
+<header class="hdr">
+  <div class="logo">STREIT Software <span>KI-Belegsortierung</span></div>
+  <div class="status-pill">
+    <div class="dot" id="sDot"></div>
+    <span id="sTxt">Kein API-Key</span>
+  </div>
+</header>
+
+<div class="wrap">
+  <!-- SIDEBAR -->
+  <nav class="sb">
+    <div class="nav on" data-tab="analyse" onclick="switchTab('analyse')"><span>🗂️</span> Dokumentenanalyse</div>
+    <div class="nav" data-tab="sortierung" onclick="switchTab('sortierung')"><span>📂</span> Sortierung &amp; Ordner</div>
+    <div class="nav" data-tab="dashboard" onclick="switchTab('dashboard')"><span>📊</span> Auswertung</div>
+    <div class="nav" data-tab="stammdaten" onclick="switchTab('stammdaten')"><span>👥</span> Kundenstamm</div>
+    <div class="nav" data-tab="einstellungen" onclick="switchTab('einstellungen')"><span>⚙️</span> Einstellungen</div>
+    <div class="nav" data-tab="protokoll" onclick="switchTab('protokoll')"><span>📋</span> Protokoll</div>
+  </nav>
+
+  <main class="main">
+
+    <!-- ══════════ TAB: ANALYSE ══════════ -->
+    <div class="tab on" id="tab-analyse">
+      <div>
+        <div class="pg-title">Schritt 1: Dokumente einlesen &amp; analysieren</div>
+        <div class="pg-sub">Die KI erkennt Belegtypen und erstellt die Ordnerstruktur automatisch aus Ihren Dokumenten.</div>
+      </div>
+
+      <div class="notice">
+        💡 <strong>Neu:</strong> Die Unterordner werden nicht mehr vorab festgelegt – die KI erkennt die Belegtypen aus den Dokumenten und schlägt passende Ordnernamen vor. Im Tab „Sortierung &amp; Ordner" können Sie alles anpassen.
+      </div>
+
+      <!-- Drop Zone -->
+      <div class="card">
+        <div class="card-hd"><span>📁</span><span class="card-title">Dateien &amp; Ordner auswählen</span></div>
+        <div class="card-body col gap3">
+          <div class="dz" id="dz">
+            <div class="dz-icon">📂</div>
+            <div class="dz-text">Dateien oder <strong>ganze Ordner</strong> hierher ziehen</div>
+            <div class="dz-sub">PDF, JPG, PNG – auch verschachtelte Unterordner werden durchsucht</div>
+            <div class="row gap2 mt3" style="justify-content:center;flex-wrap:wrap;">
+              <label class="btn btn-ghost btn-sm" style="cursor:pointer;">
+                <input type="file" id="fileInput" multiple accept=".pdf,.jpg,.jpeg,.png,.gif,.webp" style="display:none" onchange="onFiles(this.files)">
+                📄 Dateien wählen
+              </label>
+              <label class="btn btn-ghost btn-sm" style="cursor:pointer;">
+                <input type="file" id="folderInput" webkitdirectory multiple style="display:none" onchange="onFiles(this.files)">
+                📁 Ordner wählen
+              </label>
+            </div>
+          </div>
+
+          <!-- Counter -->
+          <div id="ctRow" style="display:none;" class="ct-row">
+            <div class="ct"><div class="ct-n" id="ctTotal">0</div><div class="ct-l">Gesamt</div></div>
+            <div class="ct pdf"><div class="ct-n" id="ctPdf">0</div><div class="ct-l">PDF</div></div>
+            <div class="ct img"><div class="ct-n" id="ctImg">0</div><div class="ct-l">Bilder</div></div>
+            <div class="ct skip" id="ctSkipTile" style="display:none;"><div class="ct-n" id="ctSkip">0</div><div class="ct-l">Übersprungen</div></div>
+          </div>
+
+          <!-- File list -->
+          <div id="fileList" style="display:none;max-height:200px;overflow-y:auto;" class="col gap2"></div>
+
+          <!-- Lese-Fortschritt -->
+          <div id="leseProgWrap" style="display:none;" class="col gap1">
+            <div class="row gap2">
+              <span id="leseProgText" style="font-size:12px;color:var(--muted);flex:1;">Dateien werden eingelesen…</span>
+            </div>
+            <div class="prog-wrap"><div class="prog-bar" id="leseProgBar" style="width:0%;background:var(--green);"></div></div>
+          </div>
+
+          <div class="row gap2">
+            <button class="btn btn-primary btn-lg" id="btnAnalyse" onclick="startAnalyse()" disabled>🔍 Jetzt analysieren</button>
+            <button class="btn btn-ghost btn-sm" id="btnClear" onclick="clearFiles()" style="display:none;">× Zurücksetzen</button>
+          </div>
+
+          <div id="analyseProgress" style="display:none;" class="col gap2">
+            <div class="row gap2">
+              <span id="progText" style="font-size:12px;color:var(--muted);flex:1;"></span>
+              <span id="progCount" style="font-size:12px;color:var(--muted);"></span>
+            </div>
+            <div class="prog-wrap"><div class="prog-bar" id="progBar" style="width:0%"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Ergebnistabelle -->
+      <div class="card" id="resultCard" style="display:none;">
+        <div class="card-hd jb">
+          <div class="row gap2"><span>📊</span><span class="card-title">Analyseergebnisse</span><span class="badge b-blue" id="cntBadge">0</span></div>
+          <button class="btn btn-ghost btn-sm" onclick="switchTab('sortierung')">Zur Sortierung →</button>
+        </div>
+        <div style="overflow-x:auto;">
+          <table class="tbl">
+            <thead>
+              <tr>
+                <th>Dateiname</th>
+                <th>Erkannter Belegtyp</th>
+                <th>Typ</th>
+                <th>Nummer</th>
+                <th>Vorgeschlagener Ordner</th>
+                <th>Sicherheit</th>
+              </tr>
+            </thead>
+            <tbody id="resultBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════ TAB: SORTIERUNG ══════════ -->
+    <div class="tab" id="tab-sortierung">
+      <div class="row jb">
+        <div>
+          <div class="pg-title">Schritt 2: Sortierung &amp; Ordner verwalten</div>
+          <div class="pg-sub">Ordner umbenennen, neu erstellen, Dateien einzeln oder gesammelt umsortieren.</div>
+        </div>
+        <div class="row gap2">
+          <button class="btn btn-ghost" onclick="openModalNeuerOrdner()">+ Neuer Ordner</button>
+          <button class="btn btn-navy btn-lg" onclick="exportZIP()">📦 ZIP herunterladen</button>
+          <button class="btn btn-ghost" onclick="exportPDF()">📄 PDF-Übersicht</button>
+        </div>
+      </div>
+
+      <div id="sortierHinweis" class="alert a-warn">
+        <span>⚠️</span><div>Bitte zuerst Dokumente analysieren (Tab „Dokumentenanalyse").</div>
+      </div>
+
+      <!-- Gesammeltes Umsortieren nach Belegtyp -->
+      <div class="card" id="massenCard" style="display:none;">
+        <div class="card-hd jb">
+          <div class="row gap2"><span>🔄</span><span class="card-title">Gesammeltes Umsortieren nach Belegtyp</span></div>
+        </div>
+        <div class="card-body col gap3">
+          <div class="notice" style="font-size:12.5px;">Wählen Sie einen erkannten Belegtyp und einen Zielordner – alle Dateien dieses Typs werden auf einmal verschoben.</div>
+          <div class="row gap3" style="flex-wrap:wrap;align-items:flex-end;">
+            <div class="f-group" style="flex:1;min-width:160px;">
+              <label class="f-label">Belegtyp (von)</label>
+              <select id="masseVon" class="f-ctrl"></select>
+            </div>
+            <div style="font-size:20px;color:var(--muted);margin-bottom:2px;">→</div>
+            <div class="f-group" style="flex:1;min-width:160px;">
+              <label class="f-label">Zielordner (nach)</label>
+              <select id="masseNach" class="f-ctrl"></select>
+            </div>
+            <button class="btn btn-amber" onclick="masseUmsortieren()">🔄 Alle verschieben</button>
+          </div>
+          <div id="masseMsg"></div>
+        </div>
+      </div>
+
+      <!-- Ordner-Gruppen -->
+      <div id="gruppenContainer" class="gruppe-wrap"></div>
+
+      <!-- Leerer Zustand -->
+      <div id="sortierLeer" style="display:none;" class="card">
+        <div class="card-body" style="text-align:center;padding:40px;color:var(--muted);">
+          <div style="font-size:40px;margin-bottom:12px;">📭</div>
+          <div style="font-weight:600;">Keine Dokumente analysiert</div>
+          <div style="font-size:12.5px;margin-top:6px;">Bitte zuerst Dateien hinzufügen und analysieren.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════ TAB: DASHBOARD ══════════ -->
+    <div class="tab" id="tab-dashboard">
+      <div class="row jb">
+        <div><div class="pg-title">Auswertung &amp; Statistiken</div><div class="pg-sub">Grafische Übersicht aller analysierten Dokumente.</div></div>
+        <button class="btn btn-ghost" onclick="renderDashboard()">🔄 Aktualisieren</button>
+      </div>
+      <div id="dashLeer" class="alert a-warn"><span>⚠️</span><div>Bitte zuerst Dokumente analysieren.</div></div>
+      <div id="dashContent" style="display:none;" class="col gap4">
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:14px;" id="dashKpis"></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:18px;">
+          <div class="card">
+            <div class="card-hd"><span>🤖</span><span class="card-title">KI-Erkennung vs. Direkterkennung</span></div>
+            <div class="card-body" style="display:flex;align-items:center;justify-content:center;gap:20px;">
+              <canvas id="chartErkenn" width="200" height="200"></canvas>
+              <div id="chartErkennLegende" class="col gap2" style="font-size:12px;"></div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-hd"><span>📁</span><span class="card-title">Belegtypen</span></div>
+            <div class="card-body" style="display:flex;align-items:center;justify-content:center;gap:20px;">
+              <canvas id="chartTypen" width="200" height="200"></canvas>
+              <div id="chartTypenLegende" class="col gap2" style="font-size:12px;"></div>
+            </div>
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:18px;">
+          <div class="card">
+            <div class="card-hd"><span>👤</span><span class="card-title">Kunden vs. Lieferanten</span></div>
+            <div class="card-body" style="display:flex;align-items:center;justify-content:center;gap:20px;">
+              <canvas id="chartKdLief" width="200" height="200"></canvas>
+              <div id="chartKdLiefLegende" class="col gap2" style="font-size:12px;"></div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-hd"><span>🎯</span><span class="card-title">Erkennungsqualität (Konfidenz)</span></div>
+            <div class="card-body" style="display:flex;align-items:center;justify-content:center;gap:20px;">
+              <canvas id="chartKonfidenz" width="200" height="200"></canvas>
+              <div id="chartKonfidenzLegende" class="col gap2" style="font-size:12px;"></div>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-hd"><span>📈</span><span class="card-title">Top Kunden nach Beleganzahl</span></div>
+          <div class="card-body"><canvas id="chartTopKd" height="120"></canvas></div>
+        </div>
+        <div class="card" id="duplikatCard" style="display:none;">
+          <div class="card-hd"><span>⚠️</span><span class="card-title">Mögliche Duplikate</span></div>
+          <div class="card-body" id="duplikatBody"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════ TAB: STAMMDATEN ══════════ -->
+    <div class="tab" id="tab-stammdaten">
+      <div class="row jb">
+        <div><div class="pg-title">Kundenstammdaten</div><div class="pg-sub">Kunden-Nr. mit Firmenname verknüpfen – wird bei der Analyse automatisch genutzt.</div></div>
+        <div class="row gap2">
+          <button class="btn btn-ghost" onclick="exportStammdaten()">📥 Exportieren</button>
+          <label class="btn btn-ghost" style="cursor:pointer;">📤 Importieren<input type="file" accept=".json" style="display:none" onchange="importStammdaten(this)"></label>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-hd jb">
+          <div class="row gap2"><span>👥</span><span class="card-title">Kunden &amp; Lieferanten</span><span class="badge b-blue" id="stammdatenCount">0 Einträge</span></div>
+        </div>
+        <div class="card-body col gap3">
+          <div style="display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:8px;align-items:end;">
+            <div class="f-group"><label class="f-label">Nummer</label><input type="text" id="sdNummer" class="f-ctrl" placeholder="z.B. 11770"></div>
+            <div class="f-group"><label class="f-label">Name / Firma</label><input type="text" id="sdName" class="f-ctrl" placeholder="z.B. China Imbiss"></div>
+            <div class="f-group"><label class="f-label">Typ</label><select id="sdTyp" class="f-ctrl"><option value="Kunde">👤 Kunde</option><option value="Lieferant">🏭 Lieferant</option></select></div>
+            <button class="btn btn-primary" onclick="addStammdaten()">+ Hinzufügen</button>
+          </div>
+          <div style="max-height:380px;overflow-y:auto;">
+            <table class="tbl"><thead><tr><th>Nummer</th><th>Name</th><th>Typ</th><th></th></tr></thead><tbody id="stammdatenBody"><tr><td colspan="4" style="text-align:center;color:var(--muted);padding:20px;">Noch keine Einträge – oder aus letzter Analyse unten übernehmen.</td></tr></tbody></table>
+          </div>
+          <div class="notice" style="font-size:12px;">💡 Erkannte Kunden-Nummern werden in der Sortierungsansicht automatisch mit dem Firmennamen ergänzt.</div>
+        </div>
+      </div>
+      <div class="card" id="sdAusAnalyse" style="display:none;">
+        <div class="card-hd jb"><div class="row gap2"><span>🔁</span><span class="card-title">Aus Analyse übernehmen</span></div><button class="btn btn-primary btn-sm" onclick="alleStammdatenUebernehmen()">✅ Alle übernehmen</button></div>
+        <div class="card-body col gap2"><div style="font-size:12.5px;color:var(--muted);margin-bottom:4px;">Folgende Nummern wurden erkannt und sind noch nicht im Stamm:</div><div id="sdNeuListe"></div></div>
+      </div>
+    </div>
+
+    <!-- ══════════ TAB: EINSTELLUNGEN ══════════ -->
+    <div class="tab" id="tab-einstellungen">
+      <div><div class="pg-title">Einstellungen &amp; KI-Konfiguration</div><div class="pg-sub">Alle Einstellungen werden automatisch lokal gespeichert.</div></div>
+      <div class="g2">
+        <div class="card">
+          <div class="card-hd"><span>🔑</span><span class="card-title">OpenAI API-Anbindung</span></div>
+          <div class="card-body col gap3">
+            <div class="f-group"><label class="f-label">API-Schlüssel</label><input type="password" id="apiKey" class="f-ctrl" placeholder="sk-proj-..." oninput="S.apiKey=this.value.trim();setStatus(!!S.apiKey);updateAnalyseBtn();persistSettings()"></div>
+            <div class="f-group"><label class="f-label">Modell</label>
+              <select id="modelSel" class="f-ctrl" onchange="S.model=this.value;persistSettings()">
+                <option value="gpt-4o">gpt-4o (beste Qualität)</option>
+                <option value="gpt-4o-mini" selected>gpt-4o-mini (schnell &amp; günstig)</option>
+                <option value="gpt-4-turbo">gpt-4-turbo</option>
+                <option value="gpt-3.5-turbo">gpt-3.5-turbo</option>
+              </select>
+            </div>
+            <div class="row gap2"><button class="btn btn-ghost" onclick="testAPI()">🔌 Verbindung testen</button><button class="btn btn-green" onclick="saveSettings()">💾 Speichern</button></div>
+            <div id="apiMsg"></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-hd"><span>💾</span><span class="card-title">Session sichern &amp; laden</span></div>
+          <div class="card-body col gap3">
+            <div class="alert a-info"><span>💡</span><div>Speichern Sie den aktuellen Analyse-Stand – und laden Sie ihn später weiter.</div></div>
+            <div class="row gap2">
+              <button class="btn btn-primary" onclick="exportSession()">💾 Session speichern</button>
+              <label class="btn btn-ghost" style="cursor:pointer;">📂 Session laden<input type="file" accept=".json" style="display:none" onchange="importSession(this)"></label>
+            </div>
+            <div id="sessionMsg"></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-hd"><span>ℹ️</span><span class="card-title">Wie funktioniert die Erkennung?</span></div>
+          <div class="card-body col gap3">
+            <div class="alert a-info"><span>🤖</span><div>Standardbelegtypen (Rechnung, Angebot usw.) werden direkt per Regex erkannt – kostenlos und sofort. Die KI wird nur für unbekannte Dokumente genutzt.</div></div>
+            <div class="alert a-ok"><span>✏️</span><div>Alle Ordner können im Tab „Sortierung" umbenannt, neu erstellt und Dateien umsortiert werden.</div></div>
+            <div class="alert a-warn"><span>⚠️</span><div>Alle Kunden-Ordner haben dieselbe Unterstruktur – leere Unterordner werden ebenfalls in der ZIP angelegt.</div></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-hd"><span>🌐</span><span class="card-title">Kollegen einbinden via GitHub Pages</span></div>
+          <div class="card-body col gap3">
+            <div class="alert a-info"><span>💡</span><div><strong>Kostenlos, immer aktuell, kein Server nötig.</strong> Alle Kollegen rufen einfach eine URL im Browser auf.</div></div>
+            <ol style="font-size:12.5px;color:var(--text);line-height:2.2;padding-left:18px;">
+              <li>Kostenloses Konto auf <strong>github.com</strong> erstellen</li>
+              <li>Neues Repository anlegen (z.B. <em>belegsortierung</em>)</li>
+              <li>Diese HTML-Datei hochladen (oder per Git pushen)</li>
+              <li>Unter <em>Settings → Pages → Branch: main</em> aktivieren</li>
+              <li>Kollegen öffnen <strong>https://IhrName.github.io/belegsortierung</strong></li>
+            </ol>
+            <div style="font-size:12px;color:var(--muted);">Jeder Kollege nutzt seinen eigenen API-Key. Beim Aktualisieren der Datei auf GitHub haben alle sofort die neue Version.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    </div>
+
+    <!-- ══════════ TAB: PROTOKOLL ══════════ -->
+    <div class="tab" id="tab-protokoll">
+      <div class="row jb">
+        <div><div class="pg-title">Protokoll &amp; Baumstruktur</div><div class="pg-sub">Übersicht der erkannten Ablagestruktur.</div></div>
+        <button class="btn btn-navy" onclick="exportPDF()">📄 PDF-Export</button>
+      </div>
+      <div class="g2" style="align-items:start;">
+        <div class="card">
+          <div class="card-hd"><span>🌲</span><span class="card-title">Verzeichnisstruktur</span></div>
+          <div class="card-body tree" style="max-height:500px;overflow-y:auto;" id="treeView">
+            <span style="color:var(--muted);">Nach der Analyse erscheint hier die Baumstruktur.</span>
+          </div>
+        </div>
+        <div class="card" style="overflow:hidden;">
+          <div class="card-hd"><span>📋</span><span class="card-title">Sortierungsprotokoll</span></div>
+          <div style="overflow-x:auto;max-height:500px;overflow-y:auto;">
+            <table class="tbl">
+              <thead><tr><th>Datei</th><th>Ziel</th><th>Status</th></tr></thead>
+              <tbody id="protokollBody"><tr><td colspan="3" style="text-align:center;color:var(--muted);padding:20px;">Noch keine Daten</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- STATUSBAR -->
+<div class="sbar">
+  <span id="sBar">Bereit – Bitte API-Schlüssel in den Einstellungen eintragen.</span>
+  <span style="margin-left:auto;opacity:.4;">STREIT Software KI-Belegsortierung v4.0</span>
+</div>
+
+<!-- MODAL: Ordner umbenennen -->
+<div class="overlay" id="modalRename">
+  <div class="modal">
+    <div class="modal-title">Ordner umbenennen</div>
+    <div class="col gap3">
+      <div class="f-group">
+        <label class="f-label">Neuer Name</label>
+        <input type="text" id="renameInput" class="f-ctrl" placeholder="z.B. Eingangsrechnungen">
+      </div>
+      <div class="row gap2" style="justify-content:flex-end;">
+        <button class="btn btn-ghost" onclick="closeModal('modalRename')">Abbrechen</button>
+        <button class="btn btn-primary" onclick="doRename()">Umbenennen</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: Neuer Ordner -->
+<div class="overlay" id="modalNeuerOrdner">
+  <div class="modal">
+    <div class="modal-title">Neuen Unterordner erstellen</div>
+    <div class="col gap3">
+      <div class="f-group">
+        <label class="f-label">Ordnername</label>
+        <input type="text" id="neuerOrdnerName" class="f-ctrl" placeholder="z.B. Wartungsberichte">
+      </div>
+      <div class="f-group">
+        <label class="f-label">Gilt für</label>
+        <select id="neuerOrdnerTyp" class="f-ctrl">
+          <option value="beide">Kunden &amp; Lieferanten</option>
+          <option value="kunden">Nur Kunden</option>
+          <option value="lieferanten">Nur Lieferanten</option>
+        </select>
+      </div>
+      <div class="row gap2" style="justify-content:flex-end;">
+        <button class="btn btn-ghost" onclick="closeModal('modalNeuerOrdner')">Abbrechen</button>
+        <button class="btn btn-primary" onclick="doNeuerOrdner()">Erstellen</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: Datei umsortieren -->
+<div class="overlay" id="modalUmsort">
+  <div class="modal">
+    <div class="modal-title">Datei umsortieren</div>
+    <div class="col gap3">
+      <div id="umsortDateiInfo" style="font-size:12.5px;color:var(--muted);"></div>
+      <div class="f-group">
+        <label class="f-label">Zielordner</label>
+        <select id="umsortOrdner" class="f-ctrl"></select>
+      </div>
+      <div class="f-group">
+        <label class="f-label">Typ ändern (optional)</label>
+        <select id="umsortTyp" class="f-ctrl">
+          <option value="">— nicht ändern —</option>
+          <option value="Kunde">Kunde</option>
+          <option value="Lieferant">Lieferant</option>
+          <option value="Unbekannt">Unbekannt</option>
+        </select>
+      </div>
+      <div class="f-group">
+        <label class="f-label">Nummer ändern (optional)</label>
+        <input type="text" id="umsortNummer" class="f-ctrl" placeholder="z.B. KD100">
+      </div>
+      <div class="row gap2" style="justify-content:flex-end;">
+        <button class="btn btn-ghost" onclick="closeModal('modalUmsort')">Abbrechen</button>
+        <button class="btn btn-primary" onclick="doUmsort()">Verschieben</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- VORSCHAU MODAL -->
+<div class="vorschau-overlay" id="vorschauOv" onclick="if(event.target===this)closeVorschau()">
+  <div class="vorschau-modal">
+    <div class="vorschau-hd">
+      <span id="vorschauIcon">📄</span>
+      <span class="vorschau-title" id="vorschauTitel">—</span>
+      <div class="row gap2">
+        <span class="badge" id="vorschauTypBadge"></span>
+        <span class="badge" id="vorschauOrdnerBadge"></span>
+      </div>
+      <button class="btn btn-ghost btn-sm" style="color:#fff;border-color:rgba(255,255,255,.3);" onclick="closeVorschau()">✕ Schließen</button>
+    </div>
+    <div class="vorschau-body" id="vorschauBody">
+      <div style="color:#999;text-align:center;">Lade Vorschau…</div>
+    </div>
+    <div class="vorschau-ft">
+      <div class="col gap1" style="flex:1;">
+        <div style="font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;">Erkannter Typ</div>
+        <div id="vDokTyp" style="font-size:13px;font-weight:500;"></div>
+      </div>
+      <div class="col gap1" style="flex:1;">
+        <div style="font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;">Nummer</div>
+        <div id="vNummer" style="font-size:13px;font-family:'IBM Plex Mono',monospace;"></div>
+      </div>
+      <div class="col gap1" style="flex:1;">
+        <div style="font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;">Zielordner</div>
+        <div id="vOrdner" style="font-size:13px;font-weight:500;"></div>
+      </div>
+      <div class="row gap2" style="margin-left:auto;">
+        <button class="btn btn-amber" onclick="openUmsortFromVorschau()">↕️ Umsortieren</button>
+        <button class="btn btn-navy" onclick="closeVorschau()">✓ OK</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- LERN-BANNER (erscheint nach manuellem Umsortieren) -->
+<div class="overlay" id="lernOv">
+  <div class="modal" style="width:520px;max-width:95vw;">
+    <div class="lern-banner-hd" style="display:flex;align-items:center;gap:10px;margin-bottom:4px;">
+      <span style="font-size:24px;">🧠</span>
+      <div>
+        <div style="font-weight:700;font-size:15px;color:var(--navy);">Programm lernt mit!</div>
+        <div style="font-size:12.5px;color:var(--muted);margin-top:2px;">Ich habe ähnliche Dokumente gefunden. Sollen diese auch umsortiert werden?</div>
+      </div>
+    </div>
+    <div style="background:#fffbeb;border:1px solid #fcd34d;border-radius:6px;padding:10px 14px;margin:12px 0;font-size:12.5px;color:#78350f;">
+      <strong id="lernAktion"></strong>
+    </div>
+    <div class="col gap2" id="lernVorschlaege" style="max-height:280px;overflow-y:auto;margin-bottom:14px;"></div>
+    <div class="row gap2" style="justify-content:space-between;">
+      <button class="btn btn-ghost btn-sm" onclick="lernAlleWaehlen(true)">Alle auswählen</button>
+      <button class="btn btn-ghost btn-sm" onclick="lernAlleWaehlen(false)">Alle abwählen</button>
+      <div style="flex:1;"></div>
+      <button class="btn btn-ghost" onclick="closeModal('lernOv')">Überspringen</button>
+      <button class="btn btn-amber" onclick="lernUebernehmen()">🧠 Ausgewählte übernehmen</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>
+// ══════════════════════════════════════════════════
+//  STATE
+// ══════════════════════════════════════════════════
+const S = {
+  apiKey: '', model: 'gpt-4o-mini',
+  files: [],      // {file, name, ext, text?, b64?, mime?, status}
+  results: [],    // {dateiname, fileRef, dokumenttyp, typ, nummer, name, vorgeschlagener_ordner, konfidenz, begruendung, erkennungsweg}
+  ordner: {},     // { "Rechnungen": {typ:"beide"|"kunden"|"lieferanten"} }
+  stammdaten: {}, // { "11770": {name:"China Imbiss", typ:"Kunde"} }
+  protokoll: [],
+  tree: {},
+  renamePendingOrdner: null,
+  umsortPendingIdx: null,
+  skipCount: 0,
+};
+
+// ══════════════════════════════════════════════════
+//  INIT
+// ══════════════════════════════════════════════════
+window.addEventListener('DOMContentLoaded', () => {
+  loadPersistedSettings();
+  const dz = document.getElementById('dz');
+  dz.addEventListener('dragover',  e => { e.preventDefault(); dz.classList.add('over'); });
+  dz.addEventListener('dragleave', e => { if (!dz.contains(e.relatedTarget)) dz.classList.remove('over'); });
+  dz.addEventListener('drop', async e => {
+    e.preventDefault(); dz.classList.remove('over');
+    const items = [...e.dataTransfer.items];
+    const list = [];
+    for (const item of items) {
+      if (item.kind !== 'file') continue;
+      const entry = item.webkitGetAsEntry?.();
+      if (entry?.isDirectory) list.push(...await readDir(entry));
+      else { const f = item.getAsFile(); if (f) list.push(f); }
+    }
+    await onFiles(list);
+  });
+});
+
+async function readDir(dir) {
+  return new Promise(resolve => {
+    const out = []; const reader = dir.createReader();
+    function batch() {
+      reader.readEntries(async entries => {
+        if (!entries.length) { resolve(out); return; }
+        for (const e of entries) {
+          if (e.isFile) out.push(await new Promise(r => e.file(r)));
+          else if (e.isDirectory) out.push(...await readDir(e));
+        }
+        batch();
+      });
+    }
+    batch();
+  });
+}
+
+// ══════════════════════════════════════════════════
+//  TAB
+// ══════════════════════════════════════════════════
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('on'));
+  document.querySelectorAll('.nav').forEach(n => n.classList.remove('on'));
+  document.getElementById('tab-' + name).classList.add('on');
+  document.querySelector(`[data-tab="${name}"]`).classList.add('on');
+  if (name === 'sortierung') renderSortierung();
+  if (name === 'protokoll')  renderProtokoll();
+  if (name === 'dashboard')  renderDashboard();
+  if (name === 'stammdaten') renderStammdaten();
+}
+
+// ══════════════════════════════════════════════════
+//  EINSTELLUNGEN
+// ══════════════════════════════════════════════════
+function setStatus(ok) {
+  document.getElementById('sDot').className = 'dot ' + (ok ? 'ok' : 'err');
+  document.getElementById('sTxt').textContent = ok ? 'Verbunden · ' + S.model : 'Kein API-Key';
+}
+function saveSettings() {
+  S.apiKey = document.getElementById('apiKey').value.trim();
+  S.model  = document.getElementById('modelSel').value;
+  setStatus(!!S.apiKey); updateAnalyseBtn();
+  persistSettings();
+  showMsg('apiMsg','ok','✅ Gespeichert.');
+  setBar('Einstellungen gespeichert. Modell: ' + S.model);
+}
+async function testAPI() {
+  if (!S.apiKey) { showMsg('apiMsg','err','❌ Kein API-Schlüssel.'); return; }
+  showMsg('apiMsg','info','⏳ Teste…');
+  try { await callOAI([{role:'user',content:'Hallo'}],5); showMsg('apiMsg','ok','✅ Verbindung OK!'); setStatus(true); }
+  catch(e) { showMsg('apiMsg','err','❌ ' + e.message); }
+}
+
+// ══════════════════════════════════════════════════
+//  DATEIEN – mit Echtzeit-Feedback
+// ══════════════════════════════════════════════════
+async function onFiles(list) {
+  const ok = ['pdf','jpg','jpeg','png','gif','webp'];
+  const neu = [];
+  let skipped = 0;
+
+  for (const f of list) {
+    const ext = f.name.split('.').pop().toLowerCase();
+    if (!ok.includes(ext)) { skipped++; continue; }
+    if (S.files.find(x => x.name === f.name && x.file.size === f.size)) continue;
+    neu.push({ file: f, name: f.name, ext, status: 'laedt' });
+  }
+
+  if (!neu.length && !skipped) return;
+  S.skipCount += skipped;
+
+  // Alle neuen Dateien sofort mit "lädt"-Status anzeigen
+  neu.forEach(e => S.files.push(e));
+  renderFiles();
+
+  // Dann jede Datei nacheinander einlesen und UI live aktualisieren
+  for (let i = 0; i < neu.length; i++) {
+    const entry = neu[i];
+    const idx   = S.files.indexOf(entry);
+
+    // Lese-Fortschritt in Statusbar
+    setBar(`📥 Lese Datei ${i + 1} von ${neu.length}: ${entry.name}`);
+    updateFileStatus(idx, 'laedt');
+
+    try {
+      if (entry.ext === 'pdf') {
+        entry.text = await readPdfText(entry.file);
+      } else {
+        const r = await readB64(entry.file, entry.ext);
+        entry.b64 = r.b64; entry.mime = r.mime;
+      }
+      entry.status = 'bereit';
+    } catch(e) {
+      entry.status = 'fehler';
+    }
+
+    updateFileStatus(idx, entry.status);
+    // Zähler aktualisieren
+    updateCounter();
+  }
+
+  setBar(`✅ ${neu.length} Datei${neu.length !== 1 ? 'en' : ''} eingelesen. Bereit zur Analyse.`);
+  updateAnalyseBtn();
+}
+
+function updateFileStatus(idx, status) {
+  const row = document.getElementById(`frow-${idx}`);
+  if (!row) return;
+  const ind = row.querySelector('.frow-status');
+  if (!ind) return;
+  if (status === 'laedt') {
+    ind.innerHTML = `<span class="spin" style="border-color:rgba(37,99,235,.25);border-top-color:var(--accent);width:13px;height:13px;"></span>`;
+  } else if (status === 'bereit') {
+    ind.innerHTML = `<span style="color:var(--green);font-size:14px;">✓</span>`;
+  } else {
+    ind.innerHTML = `<span style="color:var(--red);font-size:14px;">✗</span>`;
+  }
+}
+
+function updateCounter() {
+  const bereit = S.files.filter(f => f.status === 'bereit').length;
+  const laedt  = S.files.filter(f => f.status === 'laedt').length;
+  const pdfs   = S.files.filter(f => f.ext === 'pdf').length;
+  document.getElementById('ctTotal').textContent = S.files.length;
+  document.getElementById('ctPdf').textContent   = pdfs;
+  document.getElementById('ctImg').textContent   = S.files.length - pdfs;
+  document.getElementById('ctSkip').textContent  = S.skipCount;
+  document.getElementById('ctSkipTile').style.display = S.skipCount > 0 ? '' : 'none';
+
+  // Lese-Fortschrittsbalken
+  const leseBar = document.getElementById('leseProgBar');
+  const leseWrap = document.getElementById('leseProgWrap');
+  if (leseBar && leseWrap) {
+    if (laedt > 0) {
+      leseWrap.style.display = '';
+      const pct = Math.round((bereit / S.files.length) * 100);
+      leseBar.style.width = pct + '%';
+      document.getElementById('leseProgText').textContent =
+        `${bereit} von ${S.files.length} gelesen…`;
+    } else {
+      leseWrap.style.display = 'none';
+    }
+  }
+}
+
+async function readPdfText(file) {
+  try {
+    const arrayBuffer = await file.arrayBuffer();
+
+    // Sicherstellen dass PDF.js Worker gesetzt ist
+    if (window.pdfjsLib && !window.pdfjsLib.GlobalWorkerOptions.workerSrc) {
+      window.pdfjsLib.GlobalWorkerOptions.workerSrc =
+        'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    }
+
+    const pdf   = await window.pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+    let text    = '';
+    const pages = Math.min(pdf.numPages, 3);
+    for (let i = 1; i <= pages; i++) {
+      const page    = await pdf.getPage(i);
+      const content = await page.getTextContent();
+      // Zeilenumbrüche rekonstruieren anhand Y-Position
+      let lastY = null;
+      let line  = '';
+      for (const item of content.items) {
+        if (lastY !== null && Math.abs(item.transform[5] - lastY) > 2) {
+          text += line + '\n';
+          line = '';
+        }
+        line  += item.str;
+        lastY  = item.transform[5];
+      }
+      if (line) text += line + '\n';
+    }
+
+    if (text.trim().length < 30) return readPdfTextFallback(arrayBuffer);
+    return text.substring(0, 4000);
+  } catch(e) {
+    try {
+      const ab = await file.arrayBuffer();
+      return readPdfTextFallback(ab);
+    } catch { return ''; }
+  }
+}
+
+function readPdfTextFallback(arrayBuffer) {
+  // Einfache Byte-Extraktion als letzter Ausweg
+  const arr  = new Uint8Array(arrayBuffer);
+  let raw    = '';
+  for (let i = 0; i < arr.length; i++) {
+    const c = arr[i];
+    if (c >= 32 && c < 127) raw += String.fromCharCode(c);
+    else if (c === 10 || c === 13) raw += ' ';
+  }
+  const words = raw.match(/[A-Za-z\xC0-\xFF0-9,.:\-\/]{3,}/g) || [];
+  return words.join(' ').substring(0, 4000);
+}
+
+function readB64(file,ext) {
+  return new Promise(res => {
+    const reader = new FileReader();
+    reader.onload = e => res({ b64: e.target.result.split(',')[1], mime: ext==='jpg'?'image/jpeg':`image/${ext}` });
+    reader.readAsDataURL(file);
+  });
+}
+
+function renderFiles() {
+  const el   = document.getElementById('fileList');
+  const crow = document.getElementById('ctRow');
+  if (!S.files.length) {
+    el.style.display = 'none'; crow.style.display = 'none';
+    document.getElementById('btnClear').style.display = 'none';
+    updateAnalyseBtn(); return;
+  }
+
+  // Zähler
+  const pdfs = S.files.filter(f => f.ext === 'pdf').length;
+  document.getElementById('ctTotal').textContent = S.files.length;
+  document.getElementById('ctPdf').textContent   = pdfs;
+  document.getElementById('ctImg').textContent   = S.files.length - pdfs;
+  document.getElementById('ctSkip').textContent  = S.skipCount;
+  document.getElementById('ctSkipTile').style.display = S.skipCount > 0 ? '' : 'none';
+  crow.style.display = '';
+
+  // Lese-Fortschrittsbalken (initial versteckt)
+  const leseWrap = document.getElementById('leseProgWrap');
+  if (leseWrap) leseWrap.style.display = 'none';
+
+  // Dateiliste – jede Zeile mit eigenem Status-Indikator
+  el.style.display = '';
+  el.innerHTML = S.files.map((f, i) => {
+    const statusHtml = f.status === 'laedt'
+      ? `<span class="spin" style="border-color:rgba(37,99,235,.25);border-top-color:var(--accent);width:13px;height:13px;"></span>`
+      : f.status === 'fehler'
+        ? `<span style="color:var(--red);font-size:14px;" title="Fehler beim Lesen">✗</span>`
+        : `<span style="color:var(--green);font-size:14px;">✓</span>`;
+
+    const kb = f.file ? Math.round(f.file.size / 1024) : 0;
+    return `<div class="row gap2" id="frow-${i}" style="background:#f8fafd;border:1px solid var(--border);border-radius:6px;padding:7px 11px;transition:background .2s;">
+      <span style="font-size:15px;flex-shrink:0;">${f.ext === 'pdf' ? '📄' : '🖼️'}</span>
+      <span style="flex:1;font-size:12px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${esc(f.name)}">${esc(f.name)}</span>
+      <span style="font-size:11px;color:var(--muted);flex-shrink:0;">${kb} KB</span>
+      <span class="badge ${f.ext === 'pdf' ? 'b-red' : 'b-blue'}" style="flex-shrink:0;">${f.ext.toUpperCase()}</span>
+      <span class="frow-status" style="width:20px;text-align:center;flex-shrink:0;">${statusHtml}</span>
+      <span style="cursor:pointer;color:var(--muted);font-size:17px;line-height:1;flex-shrink:0;padding:0 2px;" onclick="removeFile(${i})" title="Entfernen">×</span>
+    </div>`;
+  }).join('');
+
+  document.getElementById('btnClear').style.display = '';
+  updateAnalyseBtn();
+}
+
+function removeFile(i) { S.files.splice(i,1); renderFiles(); }
+
+function clearFiles() {
+  S.files=[]; S.results=[]; S.skipCount=0;
+  document.getElementById('fileInput').value='';
+  document.getElementById('folderInput').value='';
+  document.getElementById('resultCard').style.display='none';
+  renderFiles();
+}
+
+function updateAnalyseBtn() {
+  document.getElementById('btnAnalyse').disabled = !S.files.length || !S.apiKey;
+}
+
+// ══════════════════════════════════════════════════
+//  ANALYSE
+// ══════════════════════════════════════════════════
+async function startAnalyse() {
+  if (!S.apiKey || !S.files.length) return;
+  const btn = document.getElementById('btnAnalyse');
+  btn.disabled = true; btn.innerHTML = '<span class="spin"></span> Analysiere…';
+  document.getElementById('analyseProgress').style.display = '';
+  setBar('KI analysiert Dokumente…');
+  S.results = []; S.ordner = {};
+  const total = S.files.length;
+
+  for (let i=0; i<total; i++) {
+    const f = S.files[i];
+    document.getElementById('progText').textContent  = 'Analysiere: ' + f.name;
+    document.getElementById('progCount').textContent = `${i+1} / ${total}`;
+    document.getElementById('progBar').style.width   = Math.round(i/total*100) + '%';
+    const r = await analyseFile(f);
+    r.dateiname = f.name; r.fileRef = f;
+    S.results.push(r);
+    // Ordner registrieren
+    const on = r.vorgeschlagener_ordner || 'Sonstiges';
+    if (!S.ordner[on]) S.ordner[on] = { typ: r.typ === 'Lieferant' ? 'lieferanten' : 'kunden' };
+  }
+
+  document.getElementById('progBar').style.width = '100%';
+  document.getElementById('progText').textContent = '✅ Abgeschlossen.';
+  btn.disabled = false; btn.innerHTML = '🔍 Jetzt analysieren';
+
+  renderResultTable();
+  buildTree();
+  document.getElementById('resultCard').style.display = '';
+  document.getElementById('cntBadge').textContent = total + ' Dokumente';
+  setBar(`✅ Analyse abgeschlossen – ${total} Dokumente, ${Object.keys(S.ordner).length} Ordner erkannt.`);
+}
+
+// ── Regex-Vorauswertung direkt aus PDF-Text ──
+function parseTextDirekt(text, dateiname) {
+  const t = text || '';
+
+  // Dokumenttyp aus Text (sehr zuverlässig bei diesen PDFs)
+  const typMap = {
+    'RECHNUNG':            'Ausgangsrechnungen',
+    'ANGEBOT':             'Angebote',
+    'GUTSCHRIFT':          'Gutschriften',
+    'AUFTRAGSBESTÄTIGUNG': 'Auftragsbestätigungen',
+    'AUFTRAGSBESTATIGUNG': 'Auftragsbestätigungen',
+    'LIEFERSCHEIN':        'Lieferscheine',
+    'MAHNUNG':             'Mahnungen',
+    'BESTELLUNG':          'Bestellungen',
+  };
+  let dokumenttyp = null;
+  let ordner      = null;
+  for (const [key, val] of Object.entries(typMap)) {
+    if (new RegExp(key, 'i').test(t)) { dokumenttyp = key.charAt(0) + key.slice(1).toLowerCase(); ordner = val; break; }
+  }
+
+  // Fallback: Typ aus Dateiname
+  if (!dokumenttyp) {
+    for (const [key, val] of Object.entries(typMap)) {
+      if (new RegExp(key, 'i').test(dateiname)) { dokumenttyp = key.charAt(0) + key.slice(1).toLowerCase(); ordner = val; break; }
+    }
+  }
+
+  // Kunden-Nr. aus Text
+  const kdMatch = t.match(/Kunden-Nr\.?\s*:?\s*(\d{3,6})/i)
+                || t.match(/Kd\.?-?Nr\.?\s*:?\s*(\d{3,6})/i)
+                || t.match(/Kundennummer\s*:?\s*(\d{3,6})/i);
+  const nummer = kdMatch ? kdMatch[1] : null;
+
+  // Kundenname (erste nicht-leere Zeile)
+  const name = t.split('\n').map(l => l.trim()).find(l => l.length > 2 && !/^\d/.test(l) && !/^PDF/.test(l)) || null;
+
+  // Datum
+  const datumMatch = t.match(/Datum\s*:?\s*([\d]{1,2}\.[\d]{1,2}\.[\d]{2,4})/i);
+
+  return { dokumenttyp, ordner, nummer, name, datum: datumMatch?.[1] || null };
+}
+
+async function analyseFile(f) {
+  // Schritt 1: Direkte Regex-Analyse (schnell, kostenlos, für diese PDFs sehr zuverlässig)
+  const direkt = f.ext === 'pdf' ? parseTextDirekt(f.text, f.name) : { dokumenttyp: null, ordner: null, nummer: null, name: null };
+
+  // Schritt 2: Wenn Typ UND Nummer direkt erkannt → KI nur noch für Bestätigung/Ordnername
+  //            Wenn etwas fehlt → KI vollständig befragen
+  const hatAlles = direkt.dokumenttyp && direkt.nummer;
+
+  if (hatAlles) {
+    // Stammdaten-Name nachschlagen
+    const sdEintrag = S.stammdaten[direkt.nummer];
+    return {
+      dokumenttyp:           direkt.dokumenttyp,
+      typ:                   sdEintrag?.typ || 'Kunde',
+      nummer:                direkt.nummer,
+      name:                  sdEintrag?.name || direkt.name,
+      vorgeschlagener_ordner: direkt.ordner || 'Sonstiges',
+      konfidenz:             'hoch',
+      erkennungsweg:         'regex',
+      begruendung:           `Direkt erkannt: ${direkt.dokumenttyp}, Kunden-Nr. ${direkt.nummer}${direkt.datum ? ', Datum: ' + direkt.datum : ''}`
+    };
+  }
+
+  // Schritt 3: KI für Grenzfälle und Bilder
+  const sys = `Du bist ein Dokumentenanalyse-System für ein deutsches Handwerksunternehmen (Kälte-Klima-Technik).
+Antworte NUR mit einem JSON-Objekt, kein Markdown, keine Erklärung:
+{
+  "dokumenttyp": "Genauer Belegtyp auf Deutsch: Rechnung, Angebot, Gutschrift, Auftragsbestätigung, Lieferschein, Mahnung usw.",
+  "typ": "Kunde (= wir stellen dem Kunden aus) ODER Lieferant (= Lieferant stellt uns eine Rechnung) ODER Unbekannt",
+  "nummer": "Die Kunden-Nr. oder Lieferanten-Nr. als reine Zahl (steht oft als 'Kunden-Nr.: 12345' im Dokument), oder null",
+  "name": "Name des Kunden oder Unternehmens oder null",
+  "vorgeschlagener_ordner": "1-3 Wörter, z.B. Ausgangsrechnungen, Angebote, Gutschriften, Auftragsbestätigungen, Lieferscheine, Eingangsrechnungen",
+  "konfidenz": "hoch / mittel / niedrig",
+  "begruendung": "Maximal 1 Satz Begründung"
+}
+Hinweis: Wenn das Dokument von 'Kälte-Klima-Langer GmbH' ausgestellt wird und einen Kunden adressiert → typ=Kunde.
+Wenn ein externer Lieferant uns eine Rechnung stellt → typ=Lieferant.`;
+
+  let messages;
+  if (f.ext === 'pdf') {
+    const textFuerKI = f.text || '(kein Text extrahierbar)';
+    messages = [
+      { role: 'system', content: sys },
+      { role: 'user',   content: `Dateiname: ${f.name}\n\nBereits erkannt (Regex):\n- Typ: ${direkt.dokumenttyp || '?'}\n- Kunden-Nr.: ${direkt.nummer || 'nicht gefunden'}\n- Name: ${direkt.name || '?'}\n\nVollständiger PDF-Text:\n${textFuerKI.substring(0, 3500)}` }
+    ];
+  } else {
+    messages = [{ role: 'user', content: [
+      { type: 'image_url', image_url: { url: `data:${f.mime};base64,${f.b64}` } },
+      { type: 'text',      text: `Dateiname: ${f.name}\n\n${sys}` }
+    ]}];
+  }
+
+  try {
+    const raw = await callOAI(messages, 350);
+    const parsed = JSON.parse(raw.replace(/```json|```/g, '').trim());
+    // Direkt erkannte Werte haben Vorrang
+    if (direkt.nummer && !parsed.nummer) parsed.nummer = direkt.nummer;
+    if (direkt.dokumenttyp && parsed.konfidenz === 'niedrig') {
+      parsed.dokumenttyp = direkt.dokumenttyp;
+      parsed.vorgeschlagener_ordner = direkt.ordner || parsed.vorgeschlagener_ordner;
+      parsed.konfidenz = 'mittel';
+    }
+    return parsed;
+  } catch(e) {
+    // Wenn KI fehlschlägt aber Regex was hatte → trotzdem sinnvoll zurückgeben
+    if (direkt.dokumenttyp) {
+      return {
+        dokumenttyp: direkt.dokumenttyp, typ: 'Kunde',
+        nummer: direkt.nummer, name: direkt.name,
+        vorgeschlagener_ordner: direkt.ordner || 'Sonstiges',
+        konfidenz: 'mittel', begruendung: 'KI-Fehler, Regex-Fallback: ' + e.message
+      };
+    }
+    return { dokumenttyp:'Unbekannt', typ:'Unbekannt', nummer:null, name:null,
+             vorgeschlagener_ordner:'Sonstiges', konfidenz:'niedrig', begruendung:'Fehler: '+e.message };
+  }
+}
+
+async function callOAI(messages, maxTokens) {
+  const res = await fetch('https://api.openai.com/v1/chat/completions', {
+    method:'POST',
+    headers:{'Content-Type':'application/json','Authorization':'Bearer '+S.apiKey},
+    body: JSON.stringify({model:S.model, max_tokens:maxTokens, messages})
+  });
+  if (!res.ok) { const e=await res.json(); throw new Error(e.error?.message||res.statusText); }
+  return (await res.json()).choices[0].message.content;
+}
+
+// ══════════════════════════════════════════════════
+//  ERGEBNISTABELLE
+// ══════════════════════════════════════════════════
+function renderResultTable() {
+  document.getElementById('resultBody').innerHTML = S.results.map((r,i) => {
+    const kb = {hoch:'<span class="badge b-green">✅ Hoch</span>',mittel:'<span class="badge b-amber">⚠ Mittel</span>',niedrig:'<span class="badge b-red">❗ Niedrig</span>'}[r.konfidenz]||'';
+    return `<tr class="${r.konfidenz==='niedrig'||!r.nummer?'warn':''}">
+      <td><div style="font-weight:500;font-size:12.5px;">${esc(r.dateiname)}</div><div style="font-size:11px;color:var(--muted);" title="${esc(r.begruendung)}">${esc((r.begruendung||'').substring(0,60))}…</div></td>
+      <td><span class="badge b-gray">${esc(r.dokumenttyp)}</span></td>
+      <td>${r.typ==='Kunde'?'👤 Kunde':r.typ==='Lieferant'?'🏭 Lieferant':'❓ Unbekannt'}</td>
+      <td style="font-family:'IBM Plex Mono',monospace;font-size:12px;">${esc(r.nummer||'—')}</td>
+      <td>📁 ${esc(r.vorgeschlagener_ordner||'Sonstiges')}</td>
+      <td>${kb}</td>
+    </tr>`;
+  }).join('');
+}
+
+// ══════════════════════════════════════════════════
+//  SORTIERUNG & ORDNER
+// ══════════════════════════════════════════════════
+function renderSortierung() {
+  const hinweis = document.getElementById('sortierHinweis');
+  const massen  = document.getElementById('massenCard');
+  const leer    = document.getElementById('sortierLeer');
+  const cont    = document.getElementById('gruppenContainer');
+
+  if (!S.results.length) {
+    hinweis.style.display=''; massen.style.display='none'; leer.style.display=''; cont.innerHTML=''; return;
+  }
+  hinweis.style.display='none'; massen.style.display=''; leer.style.display='none';
+
+  // Masse-Selects befüllen
+  const typen   = [...new Set(S.results.map(r=>r.dokumenttyp).filter(Boolean))].sort();
+  const ordnerL = Object.keys(S.ordner).sort();
+  document.getElementById('masseVon').innerHTML  = typen.map(t=>`<option value="${esc(t)}">${esc(t)}</option>`).join('');
+  document.getElementById('masseNach').innerHTML = ordnerL.map(o=>`<option value="${esc(o)}">${esc(o)}</option>`).join('') + '<option value="__neu__">+ Neuer Ordner…</option>';
+
+  // Gruppen: Kunden / Lieferanten
+  const gruppen = {};
+  S.results.forEach(r => {
+    const gr = r.typ === 'Lieferant' ? 'Lieferanten' : r.typ === 'Kunde' ? 'Kunden' : 'Unbekannt';
+    const nr = r.nummer || '(ohne Nummer)';
+    const on = r.vorgeschlagener_ordner || 'Sonstiges';
+    if (!gruppen[gr]) gruppen[gr] = {};
+    if (!gruppen[gr][nr]) gruppen[gr][nr] = {};
+    if (!gruppen[gr][nr][on]) gruppen[gr][nr][on] = [];
+    gruppen[gr][nr][on].push(r);
+  });
+
+  cont.innerHTML = Object.entries(gruppen).map(([gr, nummern]) => {
+    const icon = gr==='Kunden'?'👤':gr==='Lieferanten'?'🏭':'❓';
+    const nrHtml = Object.entries(nummern).map(([nr, ordnerMap]) => {
+      const secHtml = Object.entries(ordnerMap).map(([on, files]) => {
+        const filesHtml = files.map((r,fi) => {
+          const idx = S.results.indexOf(r);
+          return `<div class="gf-item">
+            <span style="font-size:14px;">${r.fileRef.ext==='pdf'?'📄':'🖼️'}</span>
+            <span style="flex:1;font-size:12px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${esc(r.dateiname)}">${esc(r.dateiname)}</span>
+            <span class="badge b-gray" style="font-size:10px;">${esc(r.dokumenttyp)}</span>
+            <button class="prev-btn" onclick="openVorschau(${idx})" title="Vorschau">👁 Vorschau</button>
+            <button class="btn btn-ghost btn-sm" onclick="openUmsort(${idx})" title="Umsortieren">↕️</button>
+          </div>`;
+        }).join('');
+        return `<div class="gruppe-section">
+          <div class="gruppe-section-head" onclick="toggleSection(this)">
+            <span>📁</span>
+            <span class="gs-title">${esc(on)}</span>
+            <span class="gs-count">${files.length} Datei${files.length!==1?'en':''}</span>
+            <div class="row gap1" style="margin-left:8px;" onclick="event.stopPropagation()">
+              <button class="icon-btn" onclick="openRename('${esc(on)}')" title="Umbenennen">✏️</button>
+            </div>
+            <span style="color:var(--muted);font-size:12px;margin-left:4px;">▼</span>
+          </div>
+          <div class="gruppe-files">${filesHtml}</div>
+        </div>`;
+      }).join('');
+      return `<div style="margin-bottom:8px;">
+        <div style="padding:7px 14px;background:#f0f4f8;font-size:12px;font-weight:600;color:var(--navy);border-bottom:1px solid var(--border);">
+          ${icon} ${esc(nr)}
+        </div>
+        ${secHtml}
+      </div>`;
+    }).join('');
+
+    return `<div class="gruppe-card">
+      <div class="gruppe-head">
+        <span class="gruppe-title">${icon} ${esc(gr)}</span>
+        <span class="badge b-blue" style="font-size:11px;">${Object.keys(nummern).length} Nummer${Object.keys(nummern).length!==1?'n':''}</span>
+      </div>
+      <div class="gruppe-body">${nrHtml}</div>
+    </div>`;
+  }).join('');
+}
+
+function toggleSection(head) {
+  const body = head.nextElementSibling;
+  const arr  = head.querySelector('span:last-child');
+  if (body.style.display === 'none') { body.style.display=''; if(arr) arr.textContent='▼'; }
+  else { body.style.display='none'; if(arr) arr.textContent='▶'; }
+}
+
+// ── Ordner umbenennen ──
+function openRename(altName) {
+  S.renamePendingOrdner = altName;
+  document.getElementById('renameInput').value = altName;
+  document.getElementById('modalRename').classList.add('open');
+}
+
+function doRename() {
+  const alt = S.renamePendingOrdner;
+  const neu = document.getElementById('renameInput').value.trim();
+  if (!neu || !alt) { closeModal('modalRename'); return; }
+  // Alle results aktualisieren
+  S.results.forEach(r => { if (r.vorgeschlagener_ordner === alt) r.vorgeschlagener_ordner = neu; });
+  // Ordner-Map aktualisieren
+  if (S.ordner[alt]) { S.ordner[neu] = S.ordner[alt]; delete S.ordner[alt]; }
+  closeModal('modalRename');
+  buildTree();
+  renderSortierung();
+  setBar(`Ordner „${alt}" umbenannt zu „${neu}".`);
+}
+
+// ── Neuer Ordner ──
+function openModalNeuerOrdner() { document.getElementById('neuerOrdnerName').value=''; document.getElementById('modalNeuerOrdner').classList.add('open'); }
+
+function doNeuerOrdner() {
+  const name = document.getElementById('neuerOrdnerName').value.trim();
+  const typ  = document.getElementById('neuerOrdnerTyp').value;
+  if (!name) { closeModal('modalNeuerOrdner'); return; }
+  if (!S.ordner[name]) S.ordner[name] = { typ };
+  closeModal('modalNeuerOrdner');
+  buildTree();
+  renderSortierung();
+}
+
+// ── Datei einzeln umsortieren ──
+function openUmsort(idx) {
+  S.umsortPendingIdx = idx;
+  const r = S.results[idx];
+  document.getElementById('umsortDateiInfo').textContent = `Datei: ${r.dateiname}  ·  Aktuell: ${r.vorgeschlagener_ordner||'Sonstiges'}`;
+  const ordnerL = Object.keys(S.ordner).sort();
+  document.getElementById('umsortOrdner').innerHTML = ordnerL.map(o=>`<option value="${esc(o)}" ${o===r.vorgeschlagener_ordner?'selected':''}>${esc(o)}</option>`).join('') + '<option value="__neu__">+ Neuer Ordner…</option>';
+  document.getElementById('umsortTyp').value = '';
+  document.getElementById('umsortNummer').value = r.nummer||'';
+  document.getElementById('modalUmsort').classList.add('open');
+}
+
+function doUmsort() {
+  const idx    = S.umsortPendingIdx;
+  const ordner = document.getElementById('umsortOrdner').value;
+  const typ    = document.getElementById('umsortTyp').value;
+  const nummer = document.getElementById('umsortNummer').value.trim();
+  const altOrdner = S.results[idx].vorgeschlagener_ordner;
+
+  if (ordner === '__neu__') {
+    const name = prompt('Neuer Ordnername:');
+    if (!name) return;
+    S.ordner[name] = { typ: 'beide' };
+    S.results[idx].vorgeschlagener_ordner = name;
+  } else {
+    S.results[idx].vorgeschlagener_ordner = ordner;
+  }
+  if (typ)    S.results[idx].typ    = typ;
+  if (nummer) S.results[idx].nummer = nummer;
+
+  const zielOrdner = S.results[idx].vorgeschlagener_ordner;
+  const zielTyp    = S.results[idx].typ;
+  const zielNummer = S.results[idx].nummer;
+
+  closeModal('modalUmsort');
+  buildTree();
+  renderSortierung();
+  setBar('Datei umsortiert.');
+
+  // Nur Lern-Check auslösen wenn tatsächlich geändert
+  if (zielOrdner !== altOrdner) {
+    setTimeout(() => triggerLernCheck(idx, zielOrdner, zielTyp, zielNummer), 300);
+  }
+}
+
+// ── Gesammeltes Umsortieren ──
+function masseUmsortieren() {
+  const von = document.getElementById('masseVon').value;
+  let nach  = document.getElementById('masseNach').value;
+  if (!von || !nach) return;
+
+  if (nach === '__neu__') {
+    const name = prompt('Neuer Ordnername:');
+    if (!name) return;
+    S.ordner[name] = { typ: 'beide' };
+    nach = name;
+  }
+
+  let count = 0;
+  S.results.forEach(r => {
+    if (r.dokumenttyp === von && r.vorgeschlagener_ordner !== nach) {
+      r.vorgeschlagener_ordner = nach; count++;
+    }
+  });
+  showMsg('masseMsg','ok',`✅ ${count} Datei${count!==1?'en':''} vom Typ „${von}" nach „${nach}" verschoben.`);
+  buildTree(); renderSortierung();
+  setBar(`${count} Dateien gesammelt umsortiert.`);
+}
+
+// ══════════════════════════════════════════════════
+//  BAUMSTRUKTUR
+// ══════════════════════════════════════════════════
+function buildTree() {
+  const tree = { Kunden:{}, Lieferanten:{}, Unbekannt:{} };
+
+  // Alle Ordner für alle Nummern anlegen (auch leere)
+  const kundenNrn = [...new Set(S.results.filter(r=>r.typ==='Kunde'&&r.nummer).map(r=>r.nummer))];
+  const liefNrn   = [...new Set(S.results.filter(r=>r.typ==='Lieferant'&&r.nummer).map(r=>r.nummer))];
+  const kundenOrd = [...new Set(Object.entries(S.ordner).filter(([,v])=>v.typ!=='lieferanten').map(([k])=>k))];
+  const liefOrd   = [...new Set(Object.entries(S.ordner).filter(([,v])=>v.typ!=='kunden').map(([k])=>k))];
+
+  kundenNrn.forEach(nr => { tree.Kunden[nr]={}; kundenOrd.forEach(o=>tree.Kunden[nr][o]=[]); });
+  liefNrn.forEach(nr   => { tree.Lieferanten[nr]={}; liefOrd.forEach(o=>tree.Lieferanten[nr][o]=[]); });
+
+  S.results.forEach(r => {
+    const on = r.vorgeschlagener_ordner||'Sonstiges';
+    const nr = r.nummer||'(ohne Nummer)';
+    if (r.typ==='Kunde') {
+      if (!tree.Kunden[nr]) tree.Kunden[nr]={};
+      if (!tree.Kunden[nr][on]) tree.Kunden[nr][on]=[];
+      tree.Kunden[nr][on].push(r.dateiname);
+    } else if (r.typ==='Lieferant') {
+      if (!tree.Lieferanten[nr]) tree.Lieferanten[nr]={};
+      if (!tree.Lieferanten[nr][on]) tree.Lieferanten[nr][on]=[];
+      tree.Lieferanten[nr][on].push(r.dateiname);
+    } else {
+      tree.Unbekannt[r.dateiname]=true;
+    }
+  });
+
+  S.tree = tree;
+  renderTree(tree);
+}
+
+function renderTree(tree) {
+  let html = '';
+  ['Kunden','Lieferanten'].forEach(gr => {
+    const nrs = Object.keys(tree[gr]);
+    if (!nrs.length) return;
+    html += `<div class="tree-dir">📁 ${gr}/</div><div class="tree-kids">`;
+    nrs.forEach(nr => {
+      html += `<div class="tree-dir">📁 ${esc(nr)}/</div><div class="tree-kids">`;
+      Object.entries(tree[gr][nr]).forEach(([on,files]) => {
+        html += `<div class="tree-dir">📁 ${esc(on)}/ <span style="color:var(--muted);font-weight:400;">(${files.length})</span></div>`;
+        if (files.length) html += `<div class="tree-kids">`+files.map(fn=>`<div class="tree-file">📄 ${esc(fn)}</div>`).join('')+`</div>`;
+      });
+      html += '</div>';
+    });
+    html += '</div>';
+  });
+  const unbek = Object.keys(tree.Unbekannt||{});
+  if (unbek.length) html += `<div class="tree-dir">📁 Unbekannt/</div><div class="tree-kids">`+unbek.map(fn=>`<div class="tree-file">📄 ${esc(fn)}</div>`).join('')+`</div>`;
+  document.getElementById('treeView').innerHTML = html || '<span style="color:var(--muted);">Keine Daten.</span>';
+}
+
+function renderProtokoll() {
+  buildTree();
+  const tbody = document.getElementById('protokollBody');
+  if (!S.results.length) { tbody.innerHTML='<tr><td colspan="3" style="text-align:center;color:var(--muted);padding:20px;">Noch keine Daten</td></tr>'; return; }
+  tbody.innerHTML = S.results.map(r =>
+    `<tr><td style="font-size:12px;">${esc(r.dateiname)}</td>
+         <td style="font-size:11px;font-family:'IBM Plex Mono',monospace;color:var(--muted);">${esc(buildPfad(r))}</td>
+         <td><span class="badge b-green">OK</span></td></tr>`
+  ).join('');
+}
+
+function buildPfad(r) {
+  const nr = r.nummer||'_unbekannt'; const on = r.vorgeschlagener_ordner||'Sonstiges';
+  if (r.typ==='Kunde')     return `Kunden/${nr}/${on}/${r.dateiname}`;
+  if (r.typ==='Lieferant') return `Lieferanten/${nr}/${on}/${r.dateiname}`;
+  return `Unbekannt/${r.dateiname}`;
+}
+
+// ══════════════════════════════════════════════════
+//  ZIP EXPORT
+// ══════════════════════════════════════════════════
+async function exportZIP() {
+  if (!S.results.length) { alert('Keine Analyseergebnisse vorhanden.'); return; }
+  setBar('ZIP wird erstellt…');
+  const zip = new JSZip();
+  const tree = S.tree || {};
+
+  // Leere Ordnerstruktur komplett anlegen
+  const kundenOrd = [...new Set(Object.entries(S.ordner).filter(([,v])=>v.typ!=='lieferanten').map(([k])=>k))];
+  const liefOrd   = [...new Set(Object.entries(S.ordner).filter(([,v])=>v.typ!=='kunden').map(([k])=>k))];
+  Object.keys(tree.Kunden||{}).forEach(nr => kundenOrd.forEach(o => zip.folder(`Kunden/${nr}/${o}`)));
+  Object.keys(tree.Lieferanten||{}).forEach(nr => liefOrd.forEach(o => zip.folder(`Lieferanten/${nr}/${o}`)));
+
+  for (const r of S.results) {
+    zip.file(buildPfad(r), await r.fileRef.file.arrayBuffer());
+  }
+  const blob = await zip.generateAsync({type:'blob'});
+  dlBlob(blob,'Belegsortierung_Ergebnis.zip');
+  setBar('✅ ZIP-Download gestartet.');
+}
+
+// ══════════════════════════════════════════════════
+//  PDF EXPORT
+// ══════════════════════════════════════════════════
+function exportPDF() {
+  const {jsPDF} = window.jspdf;
+  const doc = new jsPDF({orientation:'p',unit:'mm',format:'a4'});
+  const W=210,ML=15,MR=15; let y=20;
+  doc.setFillColor(15,32,64); doc.rect(0,0,W,18,'F');
+  doc.setTextColor(255,255,255); doc.setFontSize(13); doc.setFont('helvetica','bold');
+  doc.text('STREIT Software – KI-Belegsortierung',ML,12);
+  doc.setFontSize(8); doc.setFont('helvetica','normal');
+  doc.text(`Strukturübersicht · ${new Date().toLocaleDateString('de-DE')}`,W-MR,12,{align:'right'});
+  y=26;
+  doc.setTextColor(26,42,74); doc.setFontSize(11); doc.setFont('helvetica','bold');
+  doc.text('Ordner- und Dateistruktur',ML,y); y+=7;
+  doc.setLineWidth(0.4); doc.setDrawColor(37,99,235); doc.line(ML,y,W-MR,y); y+=5;
+  doc.setFontSize(8.5); doc.setFont('helvetica','normal'); doc.setTextColor(30,30,30);
+
+  function addLine(text,indent,bold) {
+    if (y>275) { doc.addPage(); y=20; }
+    doc.setFont('helvetica', bold?'bold':'normal');
+    doc.text(text.substring(0,85),ML+indent,y); y+=5.5;
+  }
+
+  const tree = S.tree||{};
+  ['Kunden','Lieferanten'].forEach(gr => {
+    const nrs = Object.keys(tree[gr]||{});
+    if (!nrs.length) return;
+    addLine(`▶ ${gr}/`,0,true);
+    nrs.forEach(nr => {
+      addLine(`  ▶ ${nr}/`,3,true);
+      Object.entries(tree[gr][nr]).forEach(([on,files]) => {
+        addLine(`    📁 ${on}/  (${files.length} Datei${files.length!==1?'en':''})`,6,false);
+        files.forEach(fn => addLine(`       📄 ${fn}`,9,false));
+      });
+    });
+  });
+
+  // Protokoll
+  y+=5; if(y>260){doc.addPage();y=20;}
+  doc.setFontSize(11);doc.setFont('helvetica','bold');doc.setTextColor(26,42,74);
+  doc.text('Sortierungsprotokoll',ML,y);y+=6;
+  doc.setFillColor(15,32,64);doc.rect(ML,y,W-ML-MR,6,'F');
+  doc.setTextColor(255,255,255);doc.setFontSize(8);doc.setFont('helvetica','bold');
+  doc.text('Dateiname',ML+2,y+4.2);doc.text('Zielpfad',ML+60,y+4.2);doc.text('Status',ML+148,y+4.2);y+=6;
+  doc.setFont('helvetica','normal');doc.setTextColor(30,30,30);
+  S.results.forEach((r,i) => {
+    if(y>278){doc.addPage();y=20;}
+    if(i%2===0){doc.setFillColor(240,244,248);doc.rect(ML,y,W-ML-MR,5.5,'F');}
+    doc.setFontSize(7.5);
+    doc.text(r.dateiname.substring(0,28),ML+2,y+3.8);
+    doc.text(buildPfad(r).substring(0,58),ML+60,y+3.8);
+    doc.setTextColor(22,163,74);doc.text('OK',ML+148,y+3.8);doc.setTextColor(30,30,30);
+    y+=5.5;
+  });
+  doc.save('Strukturuebersicht_Belegsortierung.pdf');
+  setBar('✅ PDF-Export erfolgreich.');
+}
+
+// ══════════════════════════════════════════════════
+//  VORSCHAU
+// ══════════════════════════════════════════════════
+let vorschauIdx = null;
+let vorschauUrl = null;
+
+function openVorschau(idx) {
+  vorschauIdx = idx;
+  const r  = S.results[idx];
+  const f  = r.fileRef;
+
+  // Alten Object-URL freigeben
+  if (vorschauUrl) { URL.revokeObjectURL(vorschauUrl); vorschauUrl = null; }
+
+  document.getElementById('vorschauTitel').textContent  = r.dateiname;
+  document.getElementById('vorschauIcon').textContent   = f.ext === 'pdf' ? '📄' : '🖼️';
+  document.getElementById('vDokTyp').textContent        = r.dokumenttyp || '—';
+  document.getElementById('vNummer').textContent        = r.nummer || '—';
+  document.getElementById('vOrdner').textContent        = '📁 ' + (r.vorgeschlagener_ordner || 'Sonstiges');
+  document.getElementById('vorschauTypBadge').textContent  = r.typ || '?';
+  document.getElementById('vorschauTypBadge').className    = 'badge ' + (r.typ==='Kunde'?'b-blue':r.typ==='Lieferant'?'b-green':'b-gray');
+  document.getElementById('vorschauOrdnerBadge').textContent = r.konfidenz==='hoch'?'✅ Hoch':r.konfidenz==='mittel'?'⚠ Mittel':'❗ Niedrig';
+  document.getElementById('vorschauOrdnerBadge').className   = 'badge ' + (r.konfidenz==='hoch'?'b-green':r.konfidenz==='mittel'?'b-amber':'b-red');
+
+  // Inhalt rendern
+  const body = document.getElementById('vorschauBody');
+  body.innerHTML = '<div style="color:#999;padding:40px;text-align:center;">⏳ Lade…</div>';
+
+  vorschauUrl = URL.createObjectURL(f.file);
+
+  if (f.ext === 'pdf') {
+    // PDF in iframe – funktioniert in den meisten Browsern
+    body.innerHTML = `<iframe src="${vorschauUrl}#toolbar=1&view=FitH" style="width:100%;height:100%;border:none;border-radius:4px;" title="${esc(r.dateiname)}"></iframe>`;
+  } else {
+    body.innerHTML = `<img src="${vorschauUrl}" alt="${esc(r.dateiname)}" style="max-width:100%;max-height:100%;object-fit:contain;border-radius:4px;box-shadow:0 4px 20px rgba(0,0,0,.15);">`;
+  }
+
+  document.getElementById('vorschauOv').classList.add('open');
+}
+
+function closeVorschau() {
+  document.getElementById('vorschauOv').classList.remove('open');
+  document.getElementById('vorschauBody').innerHTML = '';
+  if (vorschauUrl) { URL.revokeObjectURL(vorschauUrl); vorschauUrl = null; }
+}
+
+function openUmsortFromVorschau() {
+  closeVorschau();
+  if (vorschauIdx !== null) openUmsort(vorschauIdx);
+}
+
+// ══════════════════════════════════════════════════
+//  LERN-FUNKTION
+// ══════════════════════════════════════════════════
+let lernPendingAktion = null; // { zielOrdner, zielTyp, zielNummer, quellIdx }
+
+// Ähnlichkeit zweier Dokumente berechnen (0–1)
+function aehnlichkeit(r1, r2) {
+  let score = 0;
+  // Gleiches Dokumenttyp-Keyword → starkes Signal
+  const typ1 = (r1.dokumenttyp||'').toLowerCase();
+  const typ2 = (r2.dokumenttyp||'').toLowerCase();
+  if (typ1 && typ2 && typ1 === typ2) score += 0.5;
+  else if (typ1 && typ2) {
+    // Teilwort-Übereinstimmung
+    const w1 = typ1.split(/\s+/); const w2 = typ2.split(/\s+/);
+    const gemeinsam = w1.filter(w => w2.some(w2 => w2.includes(w) || w.includes(w2)));
+    if (gemeinsam.length > 0) score += 0.25;
+  }
+  // Gleicher Typ (Kunde/Lieferant)
+  if (r1.typ && r1.typ === r2.typ && r1.typ !== 'Unbekannt') score += 0.15;
+  // Ähnlicher Dateiname (ohne Nummern)
+  const n1 = (r1.dateiname||'').replace(/[\d_\-\.]/g,' ').toLowerCase().trim();
+  const n2 = (r2.dateiname||'').replace(/[\d_\-\.]/g,' ').toLowerCase().trim();
+  const nw1 = n1.split(/\s+/).filter(w=>w.length>3);
+  const nw2 = n2.split(/\s+/).filter(w=>w.length>3);
+  const nameMatch = nw1.filter(w => nw2.includes(w));
+  if (nameMatch.length > 0) score += 0.2 * Math.min(nameMatch.length, 2);
+  // Konfidenz des Ziels war niedrig → eher betroffen
+  if (r2.konfidenz === 'niedrig') score += 0.05;
+  return Math.min(score, 1);
+}
+
+function triggerLernCheck(quellIdx, zielOrdner, zielTyp, zielNummer) {
+  const quelle = S.results[quellIdx];
+  // Ähnliche, noch NICHT im Zielordner befindliche Dokumente finden
+  const kandidaten = S.results
+    .map((r, i) => ({ r, i, score: aehnlichkeit(quelle, r) }))
+    .filter(({ r, i, score }) =>
+      i !== quellIdx &&
+      score >= 0.3 &&
+      r.vorgeschlagener_ordner !== zielOrdner
+    )
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 12);
+
+  if (!kandidaten.length) return; // nichts gefunden → kein Banner
+
+  lernPendingAktion = { zielOrdner, zielTyp, zielNummer, quellIdx, kandidaten };
+
+  // Banner befüllen
+  document.getElementById('lernAktion').textContent =
+    `Sie haben „${quelle.dateiname}" → Ordner „${zielOrdner}" verschoben. Folgende ähnliche Dokumente könnten auch dorthin gehören:`;
+
+  document.getElementById('lernVorschlaege').innerHTML = kandidaten.map(({ r, i, score }) => {
+    const pct = Math.round(score * 100);
+    return `<div class="lern-vs" onclick="toggleLernCheck(${i})">
+      <input type="checkbox" class="lern-check" id="lc${i}" checked>
+      <span class="lern-datei">${esc(r.dateiname)}</span>
+      <span class="badge b-gray" style="font-size:10px;">${esc(r.dokumenttyp)}</span>
+      <span class="lern-aehn">${pct}% ähnlich</span>
+      <span style="font-size:11px;color:var(--muted);">→ aktuell: ${esc(r.vorgeschlagener_ordner||'?')}</span>
+    </div>`;
+  }).join('');
+
+  document.getElementById('lernOv').classList.add('open');
+}
+
+function toggleLernCheck(idx) {
+  const cb = document.getElementById('lc' + idx);
+  if (cb) cb.checked = !cb.checked;
+}
+
+function lernAlleWaehlen(val) {
+  if (!lernPendingAktion) return;
+  lernPendingAktion.kandidaten.forEach(({ i }) => {
+    const cb = document.getElementById('lc' + i);
+    if (cb) cb.checked = val;
+  });
+}
+
+function lernUebernehmen() {
+  if (!lernPendingAktion) return;
+  const { zielOrdner, zielTyp, zielNummer, kandidaten } = lernPendingAktion;
+  let count = 0;
+  kandidaten.forEach(({ r, i }) => {
+    const cb = document.getElementById('lc' + i);
+    if (cb && cb.checked) {
+      S.results[i].vorgeschlagener_ordner = zielOrdner;
+      if (zielTyp && zielTyp !== 'Unbekannt') S.results[i].typ = zielTyp;
+      count++;
+    }
+  });
+  // Ordner sicherstellen
+  if (!S.ordner[zielOrdner]) S.ordner[zielOrdner] = { typ: 'beide' };
+  closeModal('lernOv');
+  buildTree();
+  renderSortierung();
+  setBar(`🧠 Lernfunktion: ${count} weitere Datei${count!==1?'en':''} nach „${zielOrdner}" verschoben.`);
+  lernPendingAktion = null;
+}
+
+// ══════════════════════════════════════════════════
+//  LOCALSTORAGE – Einstellungen persistent
+// ══════════════════════════════════════════════════
+function persistSettings() {
+  try {
+    localStorage.setItem('streit_apikey', S.apiKey);
+    localStorage.setItem('streit_model',  S.model);
+  } catch(e) {}
+}
+
+function loadPersistedSettings() {
+  try {
+    const key   = localStorage.getItem('streit_apikey');
+    const model = localStorage.getItem('streit_model');
+    if (key)   { S.apiKey = key;   document.getElementById('apiKey').value = key; }
+    if (model) { S.model  = model; document.getElementById('modelSel').value = model; }
+    if (key) { setStatus(true); updateAnalyseBtn(); }
+    const sd = localStorage.getItem('streit_stammdaten');
+    if (sd) { S.stammdaten = JSON.parse(sd); renderStammdaten(); }
+  } catch(e) {}
+}
+
+// ══════════════════════════════════════════════════
+//  STAMMDATEN
+// ══════════════════════════════════════════════════
+function addStammdaten() {
+  const nr   = document.getElementById('sdNummer').value.trim();
+  const name = document.getElementById('sdName').value.trim();
+  const typ  = document.getElementById('sdTyp').value;
+  if (!nr || !name) return;
+  S.stammdaten[nr] = { name, typ };
+  document.getElementById('sdNummer').value = '';
+  document.getElementById('sdName').value   = '';
+  persistStammdaten();
+  renderStammdaten();
+}
+
+function persistStammdaten() {
+  try { localStorage.setItem('streit_stammdaten', JSON.stringify(S.stammdaten)); } catch(e) {}
+}
+
+function renderStammdaten() {
+  const entries = Object.entries(S.stammdaten);
+  document.getElementById('stammdatenCount').textContent = entries.length + ' Einträge';
+  const tbody = document.getElementById('stammdatenBody');
+  if (!entries.length) {
+    tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--muted);padding:20px;">Noch keine Einträge</td></tr>';
+    return;
+  }
+  tbody.innerHTML = entries.sort((a,b)=>a[0].localeCompare(b[0])).map(([nr,{name,typ}]) =>
+    `<tr>
+      <td style="font-family:'IBM Plex Mono',monospace;font-size:12px;">${esc(nr)}</td>
+      <td style="font-weight:500;">${esc(name)}</td>
+      <td>${typ==='Kunde'?'👤 Kunde':'🏭 Lieferant'}</td>
+      <td><button class="btn btn-ghost btn-sm" onclick="delStammdaten('${esc(nr)}')">× Löschen</button></td>
+    </tr>`
+  ).join('');
+
+  // Nach Analyse: unbekannte Nummern anbieten
+  if (S.results.length) {
+    const neuNrn = [...new Set(S.results.filter(r=>r.nummer && !S.stammdaten[r.nummer]).map(r=>r.nummer))];
+    const card   = document.getElementById('sdAusAnalyse');
+    if (neuNrn.length) {
+      card.style.display = '';
+      document.getElementById('sdNeuListe').innerHTML = neuNrn.map(nr => {
+        const r = S.results.find(x => x.nummer === nr);
+        return `<div class="row gap2" style="padding:6px 0;border-bottom:1px solid var(--border);">
+          <span style="font-family:'IBM Plex Mono',monospace;font-size:12px;width:80px;">${esc(nr)}</span>
+          <span style="flex:1;font-size:12.5px;">${esc(r?.name||'—')}</span>
+          <span class="badge b-gray">${esc(r?.typ||'?')}</span>
+          <button class="btn btn-ghost btn-sm" onclick="schnellStamm('${esc(nr)}','${esc((r?.name||'').replace(/'/g,''))}','${esc(r?.typ||'Kunde')}')">+ Hinzufügen</button>
+        </div>`;
+      }).join('');
+    } else {
+      card.style.display = 'none';
+    }
+  }
+}
+
+function delStammdaten(nr) {
+  delete S.stammdaten[nr];
+  persistStammdaten();
+  renderStammdaten();
+}
+
+function schnellStamm(nr, name, typ) {
+  S.stammdaten[nr] = { name, typ };
+  persistStammdaten();
+  renderStammdaten();
+}
+
+function alleStammdatenUebernehmen() {
+  S.results.filter(r => r.nummer && !S.stammdaten[r.nummer]).forEach(r => {
+    if (r.nummer) S.stammdaten[r.nummer] = { name: r.name || '', typ: r.typ || 'Kunde' };
+  });
+  persistStammdaten();
+  renderStammdaten();
+}
+
+function exportStammdaten() {
+  const blob = new Blob([JSON.stringify(S.stammdaten, null, 2)], {type:'application/json'});
+  dlBlob(blob, 'Stammdaten_Belegsortierung.json');
+}
+
+function importStammdaten(input) {
+  const file = input.files[0]; if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const data = JSON.parse(e.target.result);
+      S.stammdaten = { ...S.stammdaten, ...data };
+      persistStammdaten(); renderStammdaten();
+      showMsg('sessionMsg','ok',`✅ ${Object.keys(data).length} Stammdaten importiert.`);
+    } catch { showMsg('sessionMsg','err','❌ Fehler beim Importieren.'); }
+  };
+  reader.readAsText(file);
+  input.value = '';
+}
+
+// ══════════════════════════════════════════════════
+//  SESSION SPEICHERN / LADEN
+// ══════════════════════════════════════════════════
+function exportSession() {
+  if (!S.results.length) { showMsg('sessionMsg','warn','⚠️ Keine Analyseergebnisse vorhanden.'); return; }
+  const session = {
+    version: '4.0',
+    datum:   new Date().toISOString(),
+    model:   S.model,
+    ordner:  S.ordner,
+    results: S.results.map(r => ({
+      dateiname: r.dateiname, dokumenttyp: r.dokumenttyp,
+      typ: r.typ, nummer: r.nummer, name: r.name,
+      vorgeschlagener_ordner: r.vorgeschlagener_ordner,
+      konfidenz: r.konfidenz, begruendung: r.begruendung,
+      erkennungsweg: r.erkennungsweg
+      // fileRef wird nicht gespeichert (Binärdaten)
+    })),
+    stammdaten: S.stammdaten
+  };
+  const blob = new Blob([JSON.stringify(session, null, 2)], {type:'application/json'});
+  dlBlob(blob, `Session_Belegsortierung_${new Date().toLocaleDateString('de-DE').replace(/\./g,'-')}.json`);
+  showMsg('sessionMsg','ok','✅ Session gespeichert. Hinweis: Dateien müssen beim Laden erneut hinzugefügt werden für ZIP-Export.');
+}
+
+function importSession(input) {
+  const file = input.files[0]; if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const session = JSON.parse(e.target.result);
+      S.ordner     = session.ordner || {};
+      S.results    = session.results || [];
+      S.stammdaten = session.stammdaten || S.stammdaten;
+      persistStammdaten();
+      renderResultTable();
+      buildTree();
+      document.getElementById('resultCard').style.display = S.results.length ? '' : 'none';
+      document.getElementById('cntBadge').textContent = S.results.length + ' Dokumente';
+      showMsg('sessionMsg','ok',`✅ Session geladen: ${S.results.length} Dokumente vom ${new Date(session.datum).toLocaleDateString('de-DE')}`);
+      setBar(`Session geladen – ${S.results.length} Dokumente.`);
+    } catch(err) { showMsg('sessionMsg','err','❌ Fehler beim Laden: ' + err.message); }
+  };
+  reader.readAsText(file);
+  input.value = '';
+}
+
+// ══════════════════════════════════════════════════
+//  DASHBOARD – Canvas-Charts (ohne externe Bibliothek)
+// ══════════════════════════════════════════════════
+function renderDashboard() {
+  if (!S.results.length) {
+    document.getElementById('dashLeer').style.display = '';
+    document.getElementById('dashContent').style.display = 'none';
+    return;
+  }
+  document.getElementById('dashLeer').style.display = 'none';
+  document.getElementById('dashContent').style.display = '';
+
+  const R = S.results;
+  const total     = R.length;
+  const mitNummer = R.filter(r => r.nummer).length;
+  const hoch      = R.filter(r => r.konfidenz === 'hoch').length;
+  const direktErkannt = R.filter(r => r.erkennungsweg === 'regex').length;
+  const kunden    = R.filter(r => r.typ === 'Kunde').length;
+  const liefanten = R.filter(r => r.typ === 'Lieferant').length;
+
+  // KPI-Kacheln
+  const kpiColors = ['var(--accent)','var(--green)','var(--amber)','var(--navy)'];
+  const kpis = [
+    { label:'Dokumente gesamt', wert: total, sub: 'eingelesen & analysiert' },
+    { label:'Kunden-Nr. erkannt', wert: mitNummer, sub: `${Math.round(mitNummer/total*100)}% Erkennungsrate` },
+    { label:'Hohe Konfidenz', wert: hoch, sub: `${Math.round(hoch/total*100)}% sicher erkannt` },
+    { label:'Direkt erkannt', wert: direktErkannt, sub: 'ohne KI-Aufruf (Regex)' },
+  ];
+  document.getElementById('dashKpis').innerHTML = kpis.map((k,i) =>
+    `<div class="card" style="border-top:3px solid ${kpiColors[i]};">
+      <div class="card-body" style="text-align:center;padding:16px 12px;">
+        <div style="font-size:32px;font-weight:700;color:${kpiColors[i]};">${k.wert}</div>
+        <div style="font-weight:600;font-size:13px;color:var(--navy);margin-top:4px;">${k.label}</div>
+        <div style="font-size:11px;color:var(--muted);margin-top:2px;">${k.sub}</div>
+      </div>
+    </div>`
+  ).join('');
+
+  // Donut-Chart Hilfsfunktion
+  function drawDonut(canvasId, legendId, segments) {
+    const canvas = document.getElementById(canvasId);
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    const cx = canvas.width/2, cy = canvas.height/2, r = 72, ri = 44;
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    let angle = -Math.PI/2;
+    const tot = segments.reduce((s,x)=>s+x.wert,0);
+    if (!tot) return;
+    segments.forEach(seg => {
+      const sweep = (seg.wert/tot) * Math.PI * 2;
+      ctx.beginPath(); ctx.moveTo(cx,cy);
+      ctx.arc(cx,cy,r,angle,angle+sweep);
+      ctx.closePath(); ctx.fillStyle = seg.farbe; ctx.fill();
+      angle += sweep;
+    });
+    // Loch
+    ctx.beginPath(); ctx.arc(cx,cy,ri,0,Math.PI*2);
+    ctx.fillStyle='#fff'; ctx.fill();
+    // Mitte-Text
+    ctx.fillStyle='var(--navy)'; ctx.font='bold 18px IBM Plex Sans,sans-serif';
+    ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillText(tot, cx, cy-6);
+    ctx.font='11px IBM Plex Sans,sans-serif'; ctx.fillStyle='var(--muted)';
+    ctx.fillText('gesamt', cx, cy+10);
+
+    // Legende
+    if (legendId) {
+      const leg = document.getElementById(legendId);
+      if (leg) leg.innerHTML = segments.map(s =>
+        `<div class="row gap2"><span style="width:12px;height:12px;border-radius:3px;background:${s.farbe};flex-shrink:0;"></span><span>${esc(s.label)}: <strong>${s.wert}</strong></span></div>`
+      ).join('');
+    }
+  }
+
+  // Balken-Chart Hilfsfunktion
+  function drawBar(canvasId, labels, values, color) {
+    const canvas = document.getElementById(canvasId);
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    const W = canvas.offsetWidth || canvas.width;
+    canvas.width = W;
+    ctx.clearRect(0,0,W,canvas.height);
+    const H = canvas.height, pad = 10, barH = 22, gap = 8;
+    const maxVal = Math.max(...values,1);
+    labels.forEach((lbl,i) => {
+      const y   = pad + i*(barH+gap);
+      const bw  = Math.round((values[i]/maxVal) * (W - 130));
+      ctx.fillStyle = '#eef1f6';
+      ctx.fillRect(100, y, W-110, barH);
+      ctx.fillStyle = color;
+      ctx.fillRect(100, y, bw, barH);
+      ctx.fillStyle = 'var(--navy)'; ctx.font='12px IBM Plex Sans,sans-serif';
+      ctx.textAlign='right'; ctx.textBaseline='middle';
+      ctx.fillText(lbl.substring(0,14), 95, y+barH/2);
+      ctx.textAlign='left'; ctx.fillStyle='#fff';
+      ctx.fillText(values[i], 104, y+barH/2);
+    });
+  }
+
+  // Chart 1: Erkennungsweg
+  const kiErkannt = total - direktErkannt;
+  drawDonut('chartErkenn','chartErkennLegende',[
+    {label:'Regex (direkt)', wert:direktErkannt, farbe:'#16a34a'},
+    {label:'KI (OpenAI)',    wert:kiErkannt,      farbe:'#2563eb'},
+  ]);
+
+  // Chart 2: Belegtypen
+  const typenMap = {};
+  R.forEach(r => { const t=r.dokumenttyp||'Unbekannt'; typenMap[t]=(typenMap[t]||0)+1; });
+  const typenFarben = ['#2563eb','#16a34a','#d97706','#dc2626','#7c3aed','#0891b2','#be185d','#065f46'];
+  const typenSegs = Object.entries(typenMap).sort((a,b)=>b[1]-a[1]).map(([t,n],i)=>({label:t,wert:n,farbe:typenFarben[i%typenFarben.length]}));
+  drawDonut('chartTypen','chartTypenLegende', typenSegs);
+
+  // Chart 3: Kunden vs Lieferanten
+  drawDonut('chartKdLief','chartKdLiefLegende',[
+    {label:'Kunden',     wert:kunden,   farbe:'#2563eb'},
+    {label:'Lieferanten',wert:liefanten,farbe:'#16a34a'},
+    {label:'Unbekannt',  wert:total-kunden-liefanten, farbe:'#94a3b8'},
+  ]);
+
+  // Chart 4: Konfidenz
+  const konf = {hoch:0,mittel:0,niedrig:0};
+  R.forEach(r => { if(r.konfidenz) konf[r.konfidenz]=(konf[r.konfidenz]||0)+1; });
+  drawDonut('chartKonfidenz','chartKonfidenzLegende',[
+    {label:'Hoch',    wert:konf.hoch||0,    farbe:'#16a34a'},
+    {label:'Mittel',  wert:konf.mittel||0,  farbe:'#d97706'},
+    {label:'Niedrig', wert:konf.niedrig||0, farbe:'#dc2626'},
+  ]);
+
+  // Chart 5: Top Kunden Balken
+  const kdMap = {};
+  R.filter(r=>r.nummer&&r.typ==='Kunde').forEach(r=>{kdMap[r.nummer]=(kdMap[r.nummer]||0)+1;});
+  const topKd = Object.entries(kdMap).sort((a,b)=>b[1]-a[1]).slice(0,10);
+  // Canvas-Höhe dynamisch
+  const bCanvas = document.getElementById('chartTopKd');
+  if (bCanvas && topKd.length) {
+    bCanvas.height = topKd.length * 32 + 20;
+    const labels = topKd.map(([nr]) => {
+      const sd = S.stammdaten[nr];
+      return sd ? sd.name.substring(0,16) : 'Kd. ' + nr;
+    });
+    setTimeout(()=>drawBar('chartTopKd', labels, topKd.map(x=>x[1]), '#2563eb'), 50);
+  }
+
+  // Duplikate erkennen
+  const nummerCount = {};
+  R.forEach(r => { if(r.nummer) nummerCount[r.nummer]=(nummerCount[r.nummer]||0)+1; });
+  const dupls = R.filter((r,i,arr) =>
+    r.nummer && arr.findIndex(x=>x.nummer===r.nummer&&x.dateiname===r.dateiname&&x!==r) === -1 &&
+    arr.filter(x=>x.dateiname===r.dateiname).length > 1
+  );
+  // Einfachere Duplikaterkennung: gleicher Dateiname ohne Suffix
+  const nameMap = {};
+  R.forEach(r => {
+    const base = r.dateiname.replace(/\s*\(\d+\)\s*/, '').replace(/\.pdf$/i,'').trim().toLowerCase();
+    if (!nameMap[base]) nameMap[base] = [];
+    nameMap[base].push(r);
+  });
+  const duplGruppen = Object.entries(nameMap).filter(([,arr])=>arr.length>1);
+  const duplCard = document.getElementById('duplikatCard');
+  if (duplGruppen.length) {
+    duplCard.style.display = '';
+    document.getElementById('duplikatBody').innerHTML = duplGruppen.map(([base,files]) =>
+      `<div class="alert a-warn" style="flex-direction:column;gap:4px;">
+        <div style="font-weight:600;font-size:12.5px;">⚠️ Mögliche Duplikate: ${esc(files[0].dateiname)}</div>
+        ${files.map(f=>`<div style="font-size:12px;color:var(--text);">📄 ${esc(f.dateiname)} → ${esc(f.vorgeschlagener_ordner||'?')}</div>`).join('')}
+      </div>`
+    ).join('');
+  } else {
+    duplCard.style.display = 'none';
+  }
+}
+
+// ══════════════════════════════════════════════════
+//  HELPERS
+// ══════════════════════════════════════════════════
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+function showMsg(id, type, text) {
+  const map={ok:'a-ok',info:'a-info',warn:'a-warn',err:'a-err'};
+  const el=document.getElementById(id);
+  if(!el)return;
+  el.innerHTML=`<div class="alert ${map[type]||'a-info'}">${text}</div>`;
+  setTimeout(()=>{if(el)el.innerHTML='';},6000);
+}
+function setBar(msg){document.getElementById('sBar').textContent=msg;}
+function esc(s){if(!s)return'';return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function dlBlob(blob,name){const u=URL.createObjectURL(blob);const a=document.createElement('a');a.href=u;a.download=name;a.click();URL.revokeObjectURL(u);}
+</script>
+</body>
+</html>
